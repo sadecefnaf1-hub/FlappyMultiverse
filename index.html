@@ -1,0 +1,2817 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Retro Flappy Multiverse</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+        body {
+            background-color: #000;
+            margin: 0; padding: 0;
+            width: 100vw; height: 100vh;
+            overflow: hidden;
+            font-family: 'Press Start 2P', cursive;
+            touch-action: none; user-select: none;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%; height: 100%;
+            background: #87CEEB;
+            overflow: hidden;
+            transition: background 1s ease;
+        }
+
+        canvas { display: block; width: 100%; height: 100%; outline: none; }
+
+        .ui-layer {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; display: flex; flex-direction: column;
+            justify-content: center; align-items: center; text-align: center;
+            transition: opacity 0.3s; z-index: 20;
+        }
+        .interactive { pointer-events: auto; }
+        .hidden { opacity: 0; pointer-events: none; display: none !important; }
+
+        h1 {
+            color: #fff; text-shadow: 5px 5px 0 #000, -3px -3px 0 #e74c3c;
+            font-size: 4vw; margin-bottom: 20px; line-height: 1.4;
+            animation: floatTitle 3s ease-in-out infinite alternate;
+        }
+        @media (min-width: 800px) { h1 { font-size: 36px; } }
+
+        @keyframes floatTitle { from { transform: translateY(0) rotate(-2deg); } to { transform: translateY(-15px) rotate(2deg); } }
+        @keyframes slideIn { from { transform: translateY(-50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        @keyframes pulseCount { 0% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 50% { transform: translate(-50%, -50%) scale(1.5); opacity: 0.8; } 100% { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
+        @keyframes glow { 0% { box-shadow: 0 0 5px #f1c40f; } 50% { box-shadow: 0 0 20px #f1c40f; } 100% { box-shadow: 0 0 5px #f1c40f; } }
+        @keyframes wingFlap { 0% { transform: translateY(0); } 50% { transform: translateY(-3px); } 100% { transform: translateY(0); } }
+
+        button {
+            background: #f1c40f; border: 4px solid #000; color: #000;
+            font-family: 'Press Start 2P', cursive; font-size: 12px;
+            padding: 14px 20px; margin: 8px; cursor: pointer;
+            box-shadow: 6px 6px 0 #000; transition: all 0.1s;
+            position: relative; overflow: hidden;
+            display: flex; align-items: center; justify-content: center;
+            gap: 8px;
+        }
+        button:hover { transform: scale(1.05) translateY(-3px); background: #f39c12; box-shadow: 8px 8px 0 #000; }
+        button:active { transform: translate(4px, 4px) scale(0.98); box-shadow: 2px 2px 0 #000; }
+
+        .panel {
+            background: #e0d5b9; border: 5px solid #000; padding: 20px; width: 90%; max-width: 450px;
+            box-shadow: 10px 10px 0 rgba(0,0,0,0.6); position: relative;
+            animation: slideIn 0.4s ease-out;
+            max-height: 90vh; overflow-y: auto;
+        }
+
+        .slider-container { margin: 12px 0; text-align: left; }
+        label { font-size: 10px; display: block; margin-bottom: 6px; color: #5a4a42;}
+        input[type=range] { width: 100%; accent-color: #d35400; cursor: pointer; }
+
+        .toggle-btn { width: 100%; margin: 0; margin-bottom: 5px; background: #3498db; color: #fff; }
+
+        .bird-card {
+            border: 3px solid #000; background: rgba(255,255,255,0.7);
+            margin: 12px 0; padding: 10px; display: flex; align-items: center; justify-content: space-between;
+            font-size: 9px; box-shadow: 4px 4px 0 rgba(0,0,0,0.2); transition: transform 0.1s;
+        }
+        .bird-preview { width: 40px; height: 40px; image-rendering: pixelated; border: 3px solid #000; box-shadow: 3px 3px 0 rgba(0,0,0,0.3); position:relative; overflow:hidden;}
+        .shop-grid { max-height: 320px; overflow-y: auto; padding-right: 5px; }
+
+        .hud {
+            position: absolute; top: 15px; left: 15px; width: calc(100% - 30px);
+            color: #fff; text-shadow: 3px 3px 0 #000; font-size: 18px; z-index: 30;
+            display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none;
+        }
+        .hud-left { display: flex; flex-direction: column; gap: 5px; text-align: left; }
+        .money-display { color: #f1c40f; text-shadow: 2px 2px 0 #c27c0e; }
+        
+        #btn-pause {
+            pointer-events: auto; background: #e74c3c; color: #fff; 
+            border: 2px solid #000; box-shadow: 3px 3px 0 #000;
+            padding: 8px 12px; font-size: 10px; margin: 0;
+        }
+
+        #ability-container {
+            position: fixed; bottom: 30px; right: 30px; z-index: 35; pointer-events: auto;
+            display: flex; flex-direction: column; align-items: center;
+        }
+        #btn-ability {
+            width: 60px; height: 60px; border-radius: 50%; border: 4px solid #000;
+            background: #9b59b6; color: #fff; font-size: 24px;
+            display: flex; justify-content: center; align-items: center;
+            box-shadow: 4px 4px 0 #000; cursor: pointer; transition: all 0.2s;
+        }
+        #btn-ability:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #000; }
+        #btn-ability.ready { animation: glow 1.5s infinite; background: #8e44ad; }
+        #btn-ability.cooldown { background: #7f8c8d; cursor: not-allowed; opacity: 0.7; }
+        #ability-timer {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            border-radius: 50%; background: rgba(0,0,0,0.5);
+            display: flex; justify-content: center; align-items: center;
+            font-size: 14px;
+        }
+
+        #countdown-display {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            font-size: 100px; color: #f1c40f; text-shadow: 8px 8px 0 #000, -2px -2px 0 #fff;
+            z-index: 1000; pointer-events: none; display: flex; justify-content: center; align-items: center;
+        }
+        .count-anim { animation: pulseCount 0.8s infinite; }
+
+        #pause-overlay { background: rgba(0,0,0,0.7); z-index: 40; backdrop-filter: blur(4px); }
+
+        /* THEME BUTTON STYLES */
+        .theme-btn-normal { background: #27ae60 !important; color: #fff !important; }
+        .theme-btn-christmas { background: #c0392b !important; color: #fff !important; }
+        .theme-btn-halloween { background: #8e44ad !important; color: #fff !important; }
+        .theme-btn-cyber { background: #00ffea !important; color: #000 !important; text-shadow:none; box-shadow: 0 0 10px #00ffea !important; }
+        .theme-btn-water { background: #3498db !important; color: #fff !important; }
+        .theme-btn-retro { background: #9b59b6 !important; color: #fff !important; }
+        .theme-btn-sunset { background: #e74c3c !important; color: #fff !important; }
+        .theme-btn-desert { background: #d35400 !important; color: #fff !important; }
+        .theme-btn-space { background: #2c3e50 !important; color: #fff !important; }
+        .theme-btn-forest { background: #27ae60 !important; color: #fff !important; }
+
+        .shop-tabs { display: flex; width: 100%; margin-bottom: 10px; }
+        .tab-btn { flex: 1; margin: 0 2px; padding: 10px; font-size: 10px; opacity: 0.6; }
+        .tab-active { opacity: 1; background: #e67e22; transform: translateY(-2px); border-bottom: none; }
+
+        /* KUŞ SAYISI GÖSTERİMİ */
+        .bird-count {
+            position: absolute;
+            top: 15px;
+            right: 100px;
+            color: #fff;
+            text-shadow: 2px 2px 0 #000;
+            font-size: 14px;
+            background: rgba(0,0,0,0.5);
+            padding: 5px 10px;
+            border-radius: 5px;
+            border: 2px solid #f1c40f;
+        }
+
+        /* DETAY MODAL */
+        #bird-details-modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); z-index: 1000; display: flex;
+            justify-content: center; align-items: center;
+            backdrop-filter: blur(5px);
+        }
+        
+        .details-content {
+            background: #e0d5b9; border: 8px solid #000; padding: 25px;
+            width: 90%; max-width: 500px; max-height: 80vh;
+            overflow-y: auto; box-shadow: 15px 15px 0 rgba(0,0,0,0.6);
+            position: relative;
+        }
+        
+        .close-details {
+            position: absolute; top: 10px; right: 15px;
+            font-size: 28px; cursor: pointer; color: #e74c3c;
+            text-shadow: 2px 2px 0 #000; transition: transform 0.2s;
+        }
+        .close-details:hover { transform: scale(1.2); }
+        
+        .detail-header {
+            display: flex; align-items: center; gap: 20px;
+            margin-bottom: 20px; border-bottom: 3px dashed #000;
+            padding-bottom: 15px;
+        }
+        
+        .detail-preview { 
+            width: 80px; height: 80px; border: 4px solid #000;
+            box-shadow: 5px 5px 0 rgba(0,0,0,0.3); image-rendering: pixelated;
+        }
+        
+        .detail-stats {
+            background: rgba(255,255,255,0.5); padding: 15px;
+            border: 3px solid #000; margin: 15px 0;
+            font-size: 10px; text-align: left;
+        }
+        
+        .stat-row {
+            display: flex; justify-content: space-between;
+            margin: 8px 0; padding: 5px 0;
+            border-bottom: 1px dotted #000;
+        }
+        
+        .stat-bar {
+            height: 12px; background: #ddd; border: 2px solid #000;
+            margin: 5px 0 10px 0; overflow: hidden;
+        }
+        
+        .stat-fill {
+            height: 100%; background: #2ecc71; transition: width 0.5s;
+        }
+        
+        .ability-description {
+            background: #2c3e50; color: #fff; padding: 15px;
+            border: 3px solid #000; margin: 15px 0;
+            font-size: 10px; line-height: 1.5;
+        }
+        
+        .bird-story {
+            background: #e67e22; color: #000; padding: 15px;
+            border: 3px solid #000; margin: 15px 0;
+            font-size: 9px; line-height: 1.6;
+            max-height: 120px; overflow-y: auto;
+        }
+        
+        .detail-buttons {
+            display: flex; gap: 10px; margin-top: 20px;
+        }
+        
+        .detail-buttons button { flex: 1; margin: 0; }
+
+        /* HİKAYE MENÜSÜ */
+        #story-menu {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); z-index: 1000; display: flex;
+            justify-content: center; align-items: center;
+            backdrop-filter: blur(5px);
+        }
+        
+        .story-content {
+            background: #e0d5b9; border: 8px solid #000; padding: 25px;
+            width: 90%; max-width: 500px; max-height: 80vh;
+            overflow-y: auto; box-shadow: 15px 15px 0 rgba(0,0,0,0.6);
+            position: relative;
+        }
+        
+        .story-text {
+            font-size: 10px; line-height: 1.8; text-align: left;
+            margin: 15px 0;
+            padding: 15px;
+            background: rgba(255,255,255,0.7);
+            border: 3px solid #000;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        /* TEMA ÖZEL BUTON İKONLARI */
+        .theme-icon {
+            font-size: 16px;
+            display: inline-block;
+            transition: transform 0.3s;
+        }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #c0b599; border: 2px solid #000; }
+        ::-webkit-scrollbar-thumb { background: #d35400; border: 2px solid #000; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <canvas id="gameCanvas"></canvas>
+    
+    <div class="hud hidden" id="hud">
+        <div class="hud-left">
+            <div id="scoreHud">Score: 0</div>
+            <div class="money-display"><span id="currency-icon">💎</span> <span id="moneyHud">0</span></div>
+        </div>
+        <button id="btn-pause" class="sfx-btn">II</button>
+        
+        <!-- KUŞ SAYISI GÖSTERİMİ -->
+        <div class="bird-count hidden" id="bird-count-display">
+            🐦 <span id="owned-birds">0</span>/<span id="total-birds">0</span>
+        </div>
+        
+        <div id="ability-container" class="hidden">
+            <div id="btn-ability">⚡
+                <div id="ability-timer" class="hidden"></div>
+            </div>
+            <div style="margin-top:5px; font-size:8px; text-shadow:1px 1px 0 #000; background:rgba(0,0,0,0.5); padding:2px;">YETENEK</div>
+        </div>
+    </div>
+
+    <div id="countdown-display" class="hidden"></div>
+
+    <div id="pause-overlay" class="ui-layer interactive hidden">
+        <h1 style="font-size: 40px; margin:0; color:#f1c40f;">PAUSED</h1>
+        <button id="btn-resume" class="sfx-btn" style="margin-top:20px;">DEVAM ET <span class="theme-icon">⏸️</span></button>
+        <button id="btn-pause-settings" class="sfx-btn">AYARLAR <span class="theme-icon">⚙️</span></button>
+        <button id="btn-quit" class="sfx-btn" style="background:#e74c3c; color:#fff;">ÇIKIŞ <span class="theme-icon">🚪</span></button>
+    </div>
+
+    <div id="main-menu" class="ui-layer interactive">
+        <h1>FLAPPY<br>MULTIVERSE</h1>
+        <button id="btn-play" class="sfx-btn">BAŞLA <span class="theme-icon">🚀</span></button>
+        <button id="btn-shop" class="sfx-btn">MARKET <span class="theme-icon">🛒</span></button>
+        <button id="btn-story" class="sfx-btn">HİKAYE <span class="theme-icon">📖</span></button>
+        <button id="btn-settings" class="sfx-btn">AYARLAR <span class="theme-icon">⚙️</span></button>
+        <div style="margin-top: 25px; font-size: 12px; color:#f1c40f; text-shadow: 2px 2px 0 #000;">🏆 High Score: <span id="high-score">0</span></div>
+        <div style="margin-top: 10px; font-size: 10px; color:#3498db; text-shadow: 1px 1px 0 #000;">Toplam Kuş: <span id="total-birds-menu">0</span></div>
+    </div>
+
+    <!-- HİKAYE MENÜSÜ -->
+    <div id="story-menu" class="ui-layer interactive hidden">
+        <div class="story-content">
+            <h2 style="margin-top:0; text-shadow: 2px 2px 0 #fff;">OYUN HİKAYESİ</h2>
+            <div class="story-text">
+                <p>Flappy Multiverse evreninde, zaman ve uzayın sınırları aşılmıştır. Farklı boyutlardan gelen kuşlar, "Sonsuz Tünel" olarak bilinen gizemli bir geçitte buluşmuştur.</p>
+                <p>Bu tünel, her evrenin enerjisini birbirine bağlayan bir köprüdür. Ancak karanlık güçler, tünelin dengesini bozarak tüm evrenleri tehdit etmektedir.</p>
+                <p>Senin görevin, farklı evrenlerden gelen özel kuşları toplayarak Sonsuz Tünel'de ilerlemek ve evrenlerin dengesini korumaktır.</p>
+                <p>Her kuşun kendine özgü bir hikayesi ve yetenekleri vardır. Bazıları zamana hükmeder, bazıları maddeyi kontrol eder, bazıları ise şansın efendisidir.</p>
+                <p>Ne kadar çok kuş toplarsan, o kadar güçlenir ve Sonsuz Tünel'in daha derinlerine ilerleyebilirsin. Unutma, her kuş yeni bir evrenin kapısını açar!</p>
+            </div>
+            <button id="btn-story-back" class="sfx-btn">GERİ <span class="theme-icon">↩️</span></button>
+        </div>
+    </div>
+
+    <div id="shop-menu" class="ui-layer interactive hidden">
+        <div class="panel">
+            <h2 id="txt-shop-title" style="margin-top:0; text-shadow: 2px 2px 0 #fff;">MARKET</h2>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <div class="money-display" style="font-size: 14px;"><span id="shop-currency-icon">💎</span> <span id="shop-money">0</span></div>
+                <div style="font-size: 12px; color: #27ae60; background: rgba(0,0,0,0.1); padding: 5px 10px; border: 2px solid #000;">
+                    🐦 <span id="shop-owned-birds">0</span>/<span id="shop-total-birds">0</span>
+                </div>
+            </div>
+            
+            <div class="shop-tabs">
+                <button id="tab-standard" class="sfx-btn tab-btn tab-active">STANDART <span class="theme-icon">🐦</span></button>
+                <button id="tab-special" class="sfx-btn tab-btn">ÖZEL <span class="theme-icon">🌟</span></button>
+            </div>
+
+            <div class="shop-grid" id="shop-list"></div>
+            <button id="btn-shop-back" class="sfx-btn" style="margin-bottom:0;">GERİ <span class="theme-icon">↩️</span></button>
+        </div>
+    </div>
+
+    <div id="settings-menu" class="ui-layer interactive hidden">
+        <div class="panel">
+            <h2 id="txt-settings-title" style="margin-top:0; text-shadow: 2px 2px 0 #fff;">AYARLAR</h2>
+            
+            <div style="background: #2c3e50; padding: 10px; border: 3px solid #fff; margin-bottom: 15px; border-radius: 8px;">
+                <label style="color: #fff; font-weight: bold; margin-bottom: 5px;">🎨 Atmosfer Teması / Theme</label>
+                <button id="btn-theme-toggle" class="sfx-btn theme-btn-normal" style="width: 100%; margin:0;">NORMAL <span class="theme-icon">🌎</span></button>
+            </div>
+
+            <div class="slider-container"><label id="lbl-music">🎵 Müzik</label><input type="range" id="vol-music" min="0" max="100" value="50"></div>
+            <div class="slider-container"><label id="lbl-sfx">🔊 Ses Efektleri</label><input type="range" id="vol-sfx" min="0" max="100" value="80"></div>
+            
+            <div class="slider-container" style="margin-top:20px; border-top:2px dashed #000; padding-top:10px;">
+                <label id="lbl-time">🕰️ Saat / Time: <span id="time-val">12:00</span></label>
+                <input type="range" id="time-slider" min="0" max="23" value="12" step="1">
+            </div>
+
+            <div class="slider-container">
+                <label>🌍 Hava / Weather</label>
+                <button id="btn-weather-toggle" class="sfx-btn toggle-btn">☀️ AÇIK</button>
+            </div>
+
+            <div class="slider-container">
+                <label id="lbl-lang">🌐 Dil / Language</label>
+                <button id="btn-lang-toggle" class="sfx-btn toggle-btn" style="background:#e67e22;">TÜRKÇE</button>
+            </div>
+            
+            <button id="btn-settings-back" class="sfx-btn" style="margin-bottom:0;">GERİ <span class="theme-icon">↩️</span></button>
+        </div>
+    </div>
+
+    <div id="game-over" class="ui-layer interactive hidden">
+        <div class="panel" style="background: #e74c3c; color:#fff;">
+            <h2 id="txt-gameover" style="font-size: 24px; text-shadow: 3px 3px 0 #000; margin-top:0;">OYUN BİTTİ!</h2>
+            <p style="font-size:14px;">Score: <span id="final-score" style="color:#f1c40f">0</span></p>
+            <p style="font-size:14px;">Best: <span id="final-best">0</span></p>
+            <div class="money-display" style="font-size: 18px; margin: 20px 0;">+<span id="earned-money">0</span> <span id="end-currency-icon">💎</span></div>
+            <button id="btn-restart" class="sfx-btn" style="background: #fff; color:#000;">TEKRAR <span class="theme-icon">🔄</span></button>
+            <button id="btn-home" class="sfx-btn" style="background: #34495e; color:#fff;">MENÜ <span class="theme-icon">🏠</span></button>
+        </div>
+    </div>
+</div>
+
+<!-- KUŞ DETAY MODAL -->
+<div id="bird-details-modal" class="hidden">
+    <div class="details-content">
+        <span class="close-details">&times;</span>
+        
+        <div class="detail-header">
+            <canvas id="detail-preview" width="80" height="80" class="detail-preview"></canvas>
+            <div style="text-align: left; flex: 1;">
+                <h2 id="detail-name" style="margin:0; font-size: 16px;"></h2>
+                <div id="detail-type" style="font-size: 10px; color:#666; margin-top:5px;"></div>
+                <div class="money-display" id="detail-price" style="font-size: 12px; margin-top:10px;"></div>
+            </div>
+        </div>
+        
+        <div class="bird-story" id="bird-story-text">
+            <!-- Kuş hikayesi buraya gelecek -->
+        </div>
+        
+        <div class="detail-stats">
+            <div style="font-size: 12px; font-weight: bold; margin-bottom: 10px; text-align: center;">📊 İSTATİSTİKLER</div>
+            
+            <div class="stat-row">
+                <span>Boyut Çarpanı:</span>
+                <span id="stat-size">1.0x</span>
+            </div>
+            <div class="stat-bar">
+                <div id="size-bar" class="stat-fill" style="width: 100%"></div>
+            </div>
+            
+            <div class="stat-row">
+                <span>Yerçekimi:</span>
+                <span id="stat-gravity">0.18</span>
+            </div>
+            <div class="stat-bar">
+                <div id="gravity-bar" class="stat-fill" style="width: 50%; background: #3498db"></div>
+            </div>
+            
+            <div class="stat-row">
+                <span>Zıplama Gücü:</span>
+                <span id="stat-jump">4.2</span>
+            </div>
+            <div class="stat-bar">
+                <div id="jump-bar" class="stat-fill" style="width: 60%; background: #e74c3c"></div>
+            </div>
+            
+            <div class="stat-row">
+                <span>Para Çarpanı:</span>
+                <span id="stat-money">1.0x</span>
+            </div>
+            
+            <div class="stat-row">
+                <span>Hasar Şansı:</span>
+                <span id="stat-damage">100%</span>
+            </div>
+        </div>
+        
+        <div class="ability-description">
+            <div style="font-size: 12px; font-weight: bold; margin-bottom: 10px;">🎯 YETENEK DETAYLARI</div>
+            <div id="detail-ability" style="margin-bottom: 10px;"></div>
+            <div id="detail-ability-desc" style="font-size: 9px; line-height: 1.6;"></div>
+            
+            <div style="margin-top: 15px; border-top: 1px solid rgba(255,255,255,0.3); padding-top: 10px;">
+                <div style="font-size: 11px; font-weight: bold; margin-bottom: 5px;">⚡ YETENEK ÖZELLİKLERİ</div>
+                <div id="ability-stats" style="font-size: 9px;"></div>
+            </div>
+        </div>
+        
+        <div class="detail-buttons">
+            <button id="btn-detail-select" class="sfx-btn" style="background: #2ecc71;">SEÇ <span class="theme-icon">✓</span></button>
+            <button id="btn-detail-buy" class="sfx-btn" style="background: #f1c40f;">SATIN AL <span class="theme-icon">💰</span></button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ÇEVİRİ SİSTEMİ - LANG değişkenini tanımla
+const LANG = {
+    TR: {
+        play: "BAŞLA",
+        shop: "MARKET",
+        story: "HİKAYE",
+        settings: "AYARLAR",
+        back: "GERİ",
+        music: "🎵 Müzik",
+        sfx: "🔊 Ses Efektleri",
+        timeLbl: "🕰️ Saat / Time",
+        weatherClear: "☀️ AÇIK",
+        weatherRain: "🌧️ YAĞMUR",
+        weatherSnow: "❄️ KAR",
+        weatherFog: "🌫️ SİS",
+        weatherStorm: "⛈️ FIRTINA",
+        themeNormal: "NORMAL",
+        themeChristmas: "NOEL",
+        themeHalloween: "CADILAR BAYRAMI",
+        themeCyber: "SİBERPUNK",
+        themeWater: "SU ALTI",
+        themeRetro: "RETRO",
+        themeSunset: "GÜN BATIMI",
+        themeDesert: "ÇÖL",
+        themeSpace: "UZAY",
+        themeForest: "ORMAN",
+        gameover: "OYUN BİTTİ!",
+        details: "DETAY",
+        selected: "SEÇİLDİ",
+        select: "SEÇ",
+        buy: "SATIN AL",
+        
+        // KUŞ HİKAYELERİ
+        stories: {
+            0: "Klasik kuş, tüm evrenlerin temel taşıdır. Basit ama etkilidir.",
+            1: "Bulut kuşu, hafifliği ile bilinir. Daha yavaş düşer ve daha uzun süre havada kalır.",
+            2: "Kaya kuşu, ağırlığı ile borulara daha fazla dayanıklıdır. Güçlü bir sıçrayışa sahiptir.",
+            3: "Mikro kuş, küçük boyutu ile borular arasından kolayca geçer. Neredeyse görünmezdir.",
+            4: "Midas kuşu, altın dokunuşa sahiptir. Topladığı paralar iki kat değerlidir.",
+            5: "Hayalet kuş, %50 şansla borulardan geçebilir. Ruhani bir varlıktır.",
+            6: "Buz kuşu, soğuk teması ile etrafındaki her şeyi yavaşlatır.",
+            7: "Ateş kuşu, sıcak kanlıdır. Yüksek sıçrama gücüne sahiptir.",
+            8: "Toprak kuşu, dayanıklılığı ile bilinir. Daha ağır ama daha güvenlidir.",
+            9: "Hızlı kuş, sürati ile daha hızlı hareket eder. Dikkatli olmalısın!",
+            10: "Tüy kuşu, hafifliği ile çok yavaş düşer. Uçuş ustasıdır.",
+            11: "Şanslı kuş, %50 şansla ekstra para kazanır. Talih her zaman onunladır.",
+            12: "Gökkuşağı kuşu, renk değiştirerek görsel bir şov sunar. Tüm renklerin kuşudur.",
+            101: "Hırsız kuş, para mıknatısıdır. Paraları kendine çeker.",
+            102: "Hırsız kız, parlak şeyleri sever. Paralar onun için vazgeçilmezdir.",
+            103: "Bebek kuş, küçük boyutu ile sevimlidir. Borular arasından kolayca geçer.",
+            104: "Bebek kız, minik ama beceriklidir. Küçük boyutu avantaj sağlar.",
+            105: "Aşçı kuş, koruma kalkanı oluşturur. Geçici süreliğine hasar almaz.",
+            106: "Aşçı kız, lezzetli tarifleri ile ünlüdür. Kalkan oluşturma yeteneği vardır.",
+            107: "Vampir kuş, gece uçucusudur. Yerçekimine meydan okur.",
+            108: "Vampir kız, karanlıkta güçlenir. Gece uçuşu ustasıdır.",
+            109: "Katil kuş, boruları yok etme gücüne sahiptir. Önüne çıkanı temizler.",
+            110: "Katil kız, ölümcül dokunuşa sahiptir. Borular onun için engel değildir.",
+            111: "Saat adam, zamanı yavaşlatır. Oyun hızını düşürür.",
+            112: "Saat kadın, zaman kontrolü ustasıdır. Her şeyi yavaşlatır.",
+            113: "Ninja kuş, görünmezlik yeteneğine sahiptir. Borulardan geçerken hasar almaz.",
+            114: "Ninja kız, gizlenme ustasıdır. Görünmez olduğunda çarpışma olmaz.",
+            115: "Robot kuş, manyetik çekim gücüne sahiptir. Paraları kendine çeker.",
+            116: "Robot kız, gelişmiş sensörleri ile paraları algılar ve çeker.",
+            117: "Sihirbaz kuş, büyülü güçleri vardır. Özel efektler oluşturur.",
+            118: "Sihirbaz kız, büyü yapma yeteneğine sahiptir. Görsel şovlar sunar.",
+            119: "Foton kuş, ışık hızında hareket eder. Geçici süreliğine hızlanır.",
+            120: "Foton kız, ışık patlaması yaratır. Anlık hız artışı sağlar.",
+            121: "Ejderha kuşu, ateş püskürtür. Boruları yakıp yok eder.",
+            122: "Ejderha kız, alev nefesi vardır. Önündeki engelleri temizler.",
+            123: "Sürü kuşu, arkadaşlarını çağırır. Geçici süreliğine ek kuşlar oluşturur.",
+            124: "Sürü kız, sürü lideridir. Yanına kuşlar çağırır.",
+            125: "Şaman kuş, ruhani güçlere sahiptir. Özel büyüler yapar.",
+            126: "Şaman kız, doğaüstü yetenekleri vardır. Mistik güçler kullanır."
+        },
+        
+        // KUŞ YETENEK AÇIKLAMALARI
+        abilities: {
+            0: "Standart kuş yeteneği",
+            1: "Yavaş düşüş, hafif sıçrama",
+            2: "Ağır, güçlü sıçrama",
+            3: "Küçük boyut, kolay geçiş",
+            4: "2x para kazanma",
+            5: "%50 şansla hasardan kurtulma",
+            6: "Buz teması, yavaşlatma",
+            7: "Ateş gücü, yüksek sıçrama",
+            8: "Toprak dayanıklılığı",
+            9: "Hızlı hareket",
+            10: "Çok yavaş düşüş",
+            11: "%50 şansla ekstra para",
+            12: "Renk değiştirme özelliği",
+            101: "Para mıknatısı",
+            102: "Para çekici",
+            103: "Küçülme yeteneği",
+            104: "Minik boyut",
+            105: "Koruma kalkanı",
+            106: "Savunma kalkanı",
+            107: "Yerçekimi direnci",
+            108: "Gece uçuşu",
+            109: "Boruları yok etme",
+            110: "Engel temizleme",
+            111: "Zaman yavaşlatma",
+            112: "Saat kontrolü",
+            113: "Görünmezlik",
+            114: "Gizlenme",
+            115: "Manyetik çekim",
+            116: "Sensör çekimi",
+            117: "Büyü yapma",
+            118: "Sihirli güçler",
+            119: "Işık hızı",
+            120: "Foton patlaması",
+            121: "Ateş püskürtme",
+            122: "Alev nefesi",
+            123: "Sürü çağırma",
+            124: "Arkadaş çağırma",
+            125: "Şaman gücü",
+            126: "Mistik yetenekler"
+        },
+        
+        // KUŞ YETENEK DETAYLARI
+        abilityDetails: {
+            0: "Bu kuşun özel bir yeteneği yoktur. Standart özelliklerle uçar.",
+            1: "Bulut kuşu, hafif yapısı sayesinde daha yavaş düşer ve daha kontrollü uçar.",
+            2: "Kaya kuşu, ağırlığı ile daha güçlü sıçrar ve borulara daha dayanıklıdır.",
+            3: "Mikro kuş, küçük boyutu ile borular arasından kolayca geçer. Görünürlüğü düşüktür.",
+            4: "Midas kuşu, topladığı her para 2 kat değerindedir. Altın dokunuşa sahiptir.",
+            5: "Hayalet kuş, %50 şansla borulardan hasar almadan geçer. Ruhani koruması vardır.",
+            6: "Buz kuşu, soğuk nefesi ile etrafındaki her şeyi yavaşlatır. Daha rahat geçiş sağlar.",
+            7: "Ateş kuşu, yüksek sıcaklığı ile daha güçlü sıçrar. Sıcak kanlı bir karakterdir.",
+            8: "Toprak kuşu, dayanıklı yapısı ile daha fazla hasar alabilir. Güvenli bir seçimdir.",
+            9: "Hızlı kuş, sürati ile daha hızlı hareket eder. Daha çabuk tepki vermen gerekir.",
+            10: "Tüy kuşu, hafifliği ile çok yavaş düşer. Uçuş süresi uzundur.",
+            11: "Şanslı kuş, %50 şansla topladığı paradan ekstra kazanır. Talih her zaman yanındadır.",
+            12: "Gökkuşağı kuşu, sürekli renk değiştirir. Görsel bir şov sunar.",
+            101: "Hırsız kuş, özel yeteneği ile yakındaki paraları kendine çeker. Para mıknatısı gibidir.",
+            102: "Hırsız kız, parlak nesneleri sever. Paraları uzaktan kendine çekebilir.",
+            103: "Bebek kuş, küçülme yeteneğine sahiptir. Borular arasından kolayca geçer.",
+            104: "Bebek kız, minik boyutu ile sevimli görünür ama aynı zamanda çok beceriklidir.",
+            105: "Aşçı kuş, özel yeteneği ile geçici bir koruma kalkanı oluşturur. Bu süre içinde hasar almaz.",
+            106: "Aşçı kız, lezzetli yemekler yapar ve bu yemekler onu korur. Kalkan oluşturma yeteneği vardır.",
+            107: "Vampir kuş, gece uçucusudur. Yerçekimine karşı direnç gösterir ve daha iyi manevra yapar.",
+            108: "Vampir kız, karanlıkta güçlenir. Gece uçuşu konusunda uzmandır.",
+            109: "Katil kuş, önüne çıkan boruları yok etme gücüne sahiptir. Engel tanımaz.",
+            110: "Katil kız, ölümcül bir dokunuşa sahiptir. Borular onun için basit engellerdir.",
+            111: "Saat adam, zamanı yavaşlatma yeteneğine sahiptir. Oyun hızını düşürür ve daha rahat oynamanı sağlar.",
+            112: "Saat kadın, zaman kontrolü konusunda ustadır. Her şeyi yavaşlatabilir.",
+            113: "Ninja kuş, görünmezlik yeteneğine sahiptir. Bu süre içinde borulardan geçerken hasar almaz.",
+            114: "Ninja kız, gizlenme ustasıdır. Görünmez olduğunda çarpışma kontrolü yapılmaz.",
+            115: "Robot kuş, manyetik çekim gücüne sahiptir. Paraları uzaktan kendine çeker.",
+            116: "Robot kız, gelişmiş sensörleri ile paraları algılar ve çeker. Otomatik para toplama sistemi vardır.",
+            117: "Sihirbaz kuş, büyülü güçleri vardır. Özel efektler oluşturur ve görsel şov sunar.",
+            118: "Sihirbaz kız, büyü yapma yeteneğine sahiptir. Mistik güçler kullanır.",
+            119: "Foton kuş, ışık hızında hareket eder. Geçici süreliğine oyun hızını artırır.",
+            120: "Foton kız, ışık patlaması yaratır. Anlık hız artışı sağlar.",
+            121: "Ejderha kuşu, ateş püskürtme yeteneğine sahiptir. Önündeki boruları yakıp yok eder.",
+            122: "Ejderha kız, alev nefesi vardır. Engel olan boruları temizler.",
+            123: "Sürü kuşu, arkadaşlarını çağırma yeteneğine sahiptir. Geçici süreliğine ek kuşlar oluşturur.",
+            124: "Sürü kız, sürü lideridir. Yanına kuşlar çağırarak daha kolay uçar.",
+            125: "Şaman kuş, ruhani güçlere sahiptir. Özel büyüler yapar ve mistik koruma sağlar.",
+            126: "Şaman kız, doğaüstü yetenekleri vardır. Mistik güçler kullanarak korunur."
+        }
+    },
+    
+    EN: {
+        play: "PLAY",
+        shop: "SHOP",
+        story: "STORY",
+        settings: "SETTINGS",
+        back: "BACK",
+        music: "🎵 Music",
+        sfx: "🔊 Sound Effects",
+        timeLbl: "🕰️ Time",
+        weatherClear: "☀️ CLEAR",
+        weatherRain: "🌧️ RAIN",
+        weatherSnow: "❄️ SNOW",
+        weatherFog: "🌫️ FOG",
+        weatherStorm: "⛈️ STORM",
+        themeNormal: "NORMAL",
+        themeChristmas: "CHRISTMAS",
+        themeHalloween: "HALLOWEEN",
+        themeCyber: "CYBERPUNK",
+        themeWater: "UNDERWATER",
+        themeRetro: "RETRO",
+        themeSunset: "SUNSET",
+        themeDesert: "DESERT",
+        themeSpace: "SPACE",
+        themeForest: "FOREST",
+        gameover: "GAME OVER!",
+        details: "DETAILS",
+        selected: "SELECTED",
+        select: "SELECT",
+        buy: "BUY",
+        
+        // BIRD STORIES
+        stories: {
+            0: "Classic bird, the cornerstone of all universes. Simple but effective.",
+            1: "Cloud bird, known for its lightness. Falls slower and stays in the air longer.",
+            2: "Rock bird, durable with its weight. Has a strong jump.",
+            3: "Micro bird, passes easily through pipes with its small size. Almost invisible.",
+            4: "Midas bird, has the golden touch. Coins it collects are worth double.",
+            5: "Ghost bird, can pass through pipes with 50% chance. A spiritual entity.",
+            6: "Ice bird, slows everything around with its cold touch.",
+            7: "Fire bird, hot-blooded. Has high jump power.",
+            8: "Earth bird, known for its durability. Heavier but safer.",
+            9: "Fast bird, moves faster with its speed. Be careful!",
+            10: "Feather bird, falls very slowly with its lightness. Master of flight.",
+            11: "Lucky bird, has 50% chance to earn extra coins. Luck is always with it.",
+            12: "Rainbow bird, offers a visual show by changing colors. Bird of all colors.",
+            101: "Thief bird, is a coin magnet. Pulls coins towards itself.",
+            102: "Thief girl, loves shiny things. Coins are indispensable for her.",
+            103: "Baby bird, cute with its small size. Passes easily through pipes.",
+            104: "Baby girl, tiny but skillful. Its small size provides an advantage.",
+            105: "Chef bird, creates a protection shield. Takes no damage temporarily.",
+            106: "Chef girl, famous for her delicious recipes. Has shield creation ability.",
+            107: "Vampire bird, is a night flier. Defies gravity.",
+            108: "Vampire girl, gets stronger in the dark. Master of night flight.",
+            109: "Killer bird, has the power to destroy pipes. Clears what's in front.",
+            110: "Killer girl, has a deadly touch. Pipes are no obstacle for her.",
+            111: "Clock man, slows down time. Reduces game speed.",
+            112: "Clock woman, master of time control. Slows everything down.",
+            113: "Ninja bird, has invisibility ability. Takes no damage when passing through pipes.",
+            114: "Ninja girl, master of hiding. No collision when invisible.",
+            115: "Robot bird, has magnetic pull power. Pulls coins towards itself.",
+            116: "Robot girl, detects and pulls coins with advanced sensors.",
+            117: "Wizard bird, has magical powers. Creates special effects.",
+            118: "Wizard girl, has spell casting ability. Offers visual shows.",
+            119: "Photon bird, moves at light speed. Temporarily speeds up.",
+            120: "Photon girl, creates light burst. Provides instant speed boost.",
+            121: "Dragon bird, breathes fire. Burns and destroys pipes.",
+            122: "Dragon girl, has flame breath. Clears obstacles in front.",
+            123: "Swarm bird, calls friends. Temporarily creates extra birds.",
+            124: "Swarm girl, leader of the swarm. Calls birds to her side.",
+            125: "Shaman bird, has spiritual powers. Performs special spells.",
+            126: "Shaman girl, has supernatural abilities. Uses mystic powers."
+        },
+        
+        // BIRD ABILITIES
+        abilities: {
+            0: "Standard bird ability",
+            1: "Slow fall, light jump",
+            2: "Heavy, strong jump",
+            3: "Small size, easy passage",
+            4: "2x coin earning",
+            5: "50% chance to avoid damage",
+            6: "Ice touch, slowing",
+            7: "Fire power, high jump",
+            8: "Earth durability",
+            9: "Fast movement",
+            10: "Very slow fall",
+            11: "50% chance for extra coins",
+            12: "Color changing feature",
+            101: "Coin magnet",
+            102: "Coin attractor",
+            103: "Shrinking ability",
+            104: "Tiny size",
+            105: "Protection shield",
+            106: "Defense shield",
+            107: "Gravity resistance",
+            108: "Night flight",
+            109: "Pipe destruction",
+            110: "Obstacle clearing",
+            111: "Time slowing",
+            112: "Clock control",
+            113: "Invisibility",
+            114: "Hiding",
+            115: "Magnetic pull",
+            116: "Sensor pull",
+            117: "Magic casting",
+            118: "Magical powers",
+            119: "Light speed",
+            120: "Photon burst",
+            121: "Fire breathing",
+            122: "Flame breath",
+            123: "Swarm call",
+            124: "Friend call",
+            125: "Shaman power",
+            126: "Mystic abilities"
+        },
+        
+        // BIRD ABILITY DETAILS
+        abilityDetails: {
+            0: "This bird has no special ability. Flies with standard features.",
+            1: "Cloud bird falls slower and flies more controlled thanks to its light structure.",
+            2: "Rock bird jumps stronger with its weight and is more resistant to pipes.",
+            3: "Micro bird passes easily through pipes with its small size. Has low visibility.",
+            4: "Midas bird, every coin it collects is worth 2x. Has the golden touch.",
+            5: "Ghost bird, passes through pipes without damage with 50% chance. Has spiritual protection.",
+            6: "Ice bird, slows everything around with its cold breath. Provides easier passage.",
+            7: "Fire bird, jumps stronger with its high temperature. A hot-blooded character.",
+            8: "Earth bird, can take more damage with its durable structure. A safe choice.",
+            9: "Fast bird, moves faster with its speed. You need to react quicker.",
+            10: "Feather bird, falls very slowly with its lightness. Flight time is long.",
+            11: "Lucky bird, has 50% chance to earn extra from collected coins. Luck is always with you.",
+            12: "Rainbow bird, constantly changes color. Offers a visual show.",
+            101: "Thief bird, pulls nearby coins towards itself with its special ability. Like a coin magnet.",
+            102: "Thief girl, loves shiny objects. Can pull coins from distance.",
+            103: "Baby bird, has shrinking ability. Passes easily through pipes.",
+            104: "Baby girl, looks cute with her tiny size but also very skillful.",
+            105: "Chef bird, creates a temporary protection shield with its special ability. Takes no damage during this time.",
+            106: "Chef girl, cooks delicious meals and these meals protect her. Has shield creation ability.",
+            107: "Vampire bird, is a night flier. Resists gravity and maneuvers better.",
+            108: "Vampire girl, gets stronger in the dark. Expert in night flight.",
+            109: "Killer bird, has the power to destroy pipes in front. Does not recognize obstacles.",
+            110: "Killer girl, has a deadly touch. Pipes are simple obstacles for her.",
+            111: "Clock man, has the ability to slow time. Reduces game speed and lets you play more comfortably.",
+            112: "Clock woman, is master of time control. Can slow everything down.",
+            113: "Ninja bird, has invisibility ability. Takes no damage when passing through pipes during this time.",
+            114: "Ninja girl, master of hiding. No collision check when invisible.",
+            115: "Robot bird, has magnetic pull power. Pulls coins from distance.",
+            116: "Robot girl, detects and pulls coins with advanced sensors. Has automatic coin collection system.",
+            117: "Wizard bird, has magical powers. Creates special effects and offers visual shows.",
+            118: "Wizard girl, has spell casting ability. Uses mystic powers.",
+            119: "Photon bird, moves at light speed. Temporarily increases game speed.",
+            120: "Photon girl, creates light burst. Provides instant speed boost.",
+            121: "Dragon bird, has fire breathing ability. Burns and destroys pipes in front.",
+            122: "Dragon girl, has flame breath. Clears obstacle pipes.",
+            123: "Swarm bird, has the ability to call friends. Temporarily creates extra birds.",
+            124: "Swarm girl, leader of the swarm. Flies easier by calling birds to her side.",
+            125: "Shaman bird, has spiritual powers. Performs special spells and provides mystic protection.",
+            126: "Shaman girl, has supernatural abilities. Uses mystic powers to protect herself."
+        }
+    }
+};
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+let gameState = 'MENU';
+let frames = 0;
+let score = 0;
+let highScore = localStorage.getItem('flappy_highscore_custom') || 0;
+let money = parseInt(localStorage.getItem('flappy_money_custom')) || 0;
+let earnedMoneyThisRound = 0;
+let currentLang = 'TR';
+let gameSpeed = 5.0; // KOLAYLAŞTIRILDI: 998.0-> 1.0
+let shakeIntensity = 0;
+let countdownTimer = 3;
+
+// THEME SYSTEM - 10 TEMA
+const THEMES = ['NORMAL', 'CHRISTMAS', 'HALLOWEEN', 'CYBERPUNK', 'UNDERWATER', 'RETRO', 'SUNSET', 'DESERT', 'SPACE', 'FOREST'];
+let currentTheme = 'NORMAL';
+
+let previousState = 'MENU';
+let currentShopTab = 'STANDARD';
+
+// YETENEK DEĞİŞKENLERİ
+let abilityActive = false;
+let abilityTimer = 0;
+let cooldownTimer = 0;
+let abilityDuration = 0;
+let maxCooldown = 0;
+
+// DETAY MODAL DEĞİŞKENLERİ
+let currentDetailBirdId = null;
+
+const CUSTOM_SETTINGS = { hour: 12, weather: 'CLEAR' };
+
+const skyParticles = [];
+const movingClouds = [];
+const stars = [];
+const themeObjects = [];
+
+function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    initAtmosphere();
+}
+
+function initAtmosphere() {
+    stars.length = 0;
+    themeObjects.length = 0;
+    
+    if(currentTheme === 'SPACE') {
+        for(let i=0; i<15; i++) {
+            themeObjects.push({
+                type: 'planet',
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height * 0.5,
+                size: Math.random() * 30 + 20,
+                color: i % 3 === 0 ? '#e74c3c' : (i % 3 === 1 ? '#3498db' : '#f1c40f'),
+                speed: Math.random() * 0.1 + 0.05
+            });
+        }
+    }
+    
+    if(currentTheme === 'FOREST') {
+        for(let i=0; i<20; i++) {
+            themeObjects.push({
+                type: 'leaf',
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height * 0.6,
+                size: Math.random() * 10 + 5,
+                color: i % 2 === 0 ? '#27ae60' : '#2ecc71',
+                speed: Math.random() * 0.3 + 0.1,
+                swing: Math.random() * Math.PI * 2
+            });
+        }
+    }
+    
+    if(currentTheme === 'DESERT') {
+        for(let i=0; i<10; i++) {
+            themeObjects.push({
+                type: 'cactus',
+                x: i * (canvas.width / 8) + Math.random() * 50,
+                y: canvas.height - 180,
+                width: 20 + Math.random() * 15,
+                height: 60 + Math.random() * 40,
+                color: '#27ae60'
+            });
+        }
+        for(let i=0; i<30; i++) {
+            themeObjects.push({
+                type: 'sand',
+                x: Math.random() * canvas.width,
+                y: canvas.height - 50 + Math.random() * 10,
+                size: Math.random() * 3 + 1,
+                color: '#d35400'
+            });
+        }
+    }
+    
+    for(let i=0; i<80; i++) stars.push({x: Math.random()*canvas.width, y: Math.random()*canvas.height*0.6, size: Math.random()*2});
+    
+    movingClouds.length = 0;
+    let cloudCount = CUSTOM_SETTINGS.weather === 'STORM' ? 6 : 3;
+    for(let i=0; i<cloudCount; i++) {
+        movingClouds.push({
+            x: i * (canvas.width / 3) + Math.random() * 100, y: Math.random() * 150 + 30,
+            speed: CUSTOM_SETTINGS.weather === 'STORM' ? Math.random() * 1.5 + 2 : Math.random() * 0.3 + 0.1, scale: Math.random() * 0.5 + 0.8
+        });
+    }
+    initPrecipitation();
+}
+
+function initPrecipitation() {
+    skyParticles.length = 0;
+    if (CUSTOM_SETTINGS.weather === 'CLEAR' && currentTheme !== 'CYBERPUNK' && currentTheme !== 'UNDERWATER' && currentTheme !== 'RETRO') return;
+    
+    let isStorm = CUSTOM_SETTINGS.weather === 'STORM';
+    let count = isStorm ? 150 : 50;
+    
+    if(currentTheme === 'CYBERPUNK') { 
+        count = 100;
+        for(let i=0; i<count; i++) {
+            skyParticles.push({
+                type: 'digital',
+                x: Math.random() * canvas.width, y: Math.random() * canvas.height,
+                speed: Math.random() * 8 + 5,
+                size: 2,
+                w: 1, h: 10 + Math.random() * 20,
+                color: Math.random() > 0.8 ? '#00ffea' : '#ffffff'
+            });
+        }
+        return;
+    }
+    
+    if(currentTheme === 'UNDERWATER') { 
+        count = 40;
+        for(let i=0; i<count; i++) {
+            skyParticles.push({
+                type: 'bubble',
+                x: Math.random() * canvas.width, y: Math.random() * canvas.height,
+                speed: Math.random() * -1 - 0.5,
+                size: Math.random() * 4 + 2,
+                w: 1, h: 1
+            });
+        }
+        return;
+    }
+    
+    if(currentTheme === 'RETRO') {
+        count = 20;
+        for(let i=0; i<count; i++) {
+            skyParticles.push({
+                type: 'pixel',
+                x: Math.floor(Math.random() * canvas.width / 10) * 10,
+                y: Math.floor(Math.random() * canvas.height / 10) * 10,
+                speed: Math.random() * 3 + 2,
+                size: 8,
+                w: 8, h: 8,
+                color: ['#00ff00', '#0000ff', '#ff00ff'][Math.floor(Math.random() * 3)]
+            });
+        }
+        return;
+    }
+    
+    for(let i=0; i<count; i++) {
+        skyParticles.push({
+            x: Math.random() * canvas.width, y: Math.random() * canvas.height,
+            speed: isStorm ? Math.random() * 8 + 12 : (CUSTOM_SETTINGS.weather === 'SNOW' ? Math.random() * 2 + 1 : Math.random() * 5 + 5),
+            size: Math.random() * 2 + 1,
+            w: CUSTOM_SETTINGS.weather === 'SNOW' ? 3 : 1,
+            h: CUSTOM_SETTINGS.weather === 'SNOW' ? 3 : 10
+        });
+    }
+}
+window.addEventListener('resize', resize); resize();
+
+const AudioContext = window.AudioContext || window.webkitAudioContext;
+let audioCtx = new AudioContext();
+let musicOscillators = [];
+let isMusicPlaying = false;
+const SETTINGS = { musicVol: 0.5, sfxVol: 0.8 };
+
+// TAMAMEN FARKLI SES EFEKTLERİ SİSTEMİ
+const SFX_SYSTEM = {
+    // Her ses için benzersiz parametreler
+    sounds: {
+        button: { freq: 800, type: 'square', duration: 0.08, vol: 0.3 },
+        jump: { freq: 600, type: 'sine', duration: 0.12, vol: 0.4 },
+        score: { freq: 1200, type: 'triangle', duration: 0.1, vol: 0.3 },
+        coin: { 
+            main: { freq: 1500, type: 'sine', duration: 0.08, vol: 0.3 },
+            echo1: { freq: 1800, type: 'sine', duration: 0.06, vol: 0.2 },
+            echo2: { freq: 2000, type: 'sine', duration: 0.04, vol: 0.1 }
+        },
+        hit: { 
+            main: { freq: 200, type: 'sawtooth', duration: 0.5, vol: 0.6 },
+            secondary: { freq: 100, type: 'square', duration: 0.3, vol: 0.4 }
+        },
+        buy: { 
+            main: { freq: 1000, type: 'sine', duration: 0.1, vol: 0.4 },
+            middle: { freq: 1200, type: 'sine', duration: 0.08, vol: 0.3 },
+            high: { freq: 1400, type: 'sine', duration: 0.06, vol: 0.2 }
+        },
+        powerup: { 
+            low: { freq: 400, type: 'sine', duration: 0.1, vol: 0.3 },
+            mid: { freq: 600, type: 'sine', duration: 0.08, vol: 0.3 },
+            high: { freq: 800, type: 'sine', duration: 0.06, vol: 0.3 }
+        },
+        countdown: { freq: 500, type: 'sine', duration: 0.3, vol: 0.4 },
+        go: { 
+            first: { freq: 800, type: 'sine', duration: 0.2, vol: 0.5 },
+            second: { freq: 1000, type: 'sine', duration: 0.2, vol: 0.3 }
+        },
+        select: { freq: 900, type: 'triangle', duration: 0.15, vol: 0.3 },
+        pause: { 
+            down: { freq: 300, type: 'sine', duration: 0.15, vol: 0.3 },
+            up: { freq: 400, type: 'sine', duration: 0.15, vol: 0.3 }
+        },
+        ability: { freq: 700, type: 'square', duration: 0.2, vol: 0.4 },
+        menuOpen: { freq: 600, type: 'triangle', duration: 0.1, vol: 0.3 },
+        menuClose: { freq: 400, type: 'triangle', duration: 0.1, vol: 0.3 },
+        error: { freq: 200, type: 'sawtooth', duration: 0.2, vol: 0.3 },
+        themeChange: { 
+            sweep: { freq: 400, type: 'sine', duration: 0.3, vol: 0.4, endFreq: 800 }
+        },
+        birdCollect: { freq: 1200, type: 'triangle', duration: 0.15, vol: 0.3 },
+        pipePass: { freq: 1000, type: 'square', duration: 0.08, vol: 0.3 }
+    },
+
+    // Tüm ses efektleri
+    playSfx: function(sfxName, options = {}) {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        
+        const sound = this.sounds[sfxName];
+        if (!sound) return;
+        
+        const volMultiplier = options.volume || 1;
+        
+        if (sfxName === 'coin') {
+            // Para alma sesi (3 tonlu)
+            const osc1 = audioCtx.createOscillator();
+            const gain1 = audioCtx.createGain();
+            osc1.type = sound.main.type;
+            osc1.frequency.setValueAtTime(sound.main.freq, audioCtx.currentTime);
+            gain1.gain.setValueAtTime(sound.main.vol * SETTINGS.sfxVol * volMultiplier, audioCtx.currentTime);
+            gain1.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + sound.main.duration);
+            osc1.connect(gain1);
+            gain1.connect(audioCtx.destination);
+            osc1.start();
+            osc1.stop(audioCtx.currentTime + sound.main.duration);
+            
+            setTimeout(() => {
+                const osc2 = audioCtx.createOscillator();
+                const gain2 = audioCtx.createGain();
+                osc2.type = sound.echo1.type;
+                osc2.frequency.setValueAtTime(sound.echo1.freq, audioCtx.currentTime);
+                gain2.gain.setValueAtTime(sound.echo1.vol * SETTINGS.sfxVol * volMultiplier, audioCtx.currentTime);
+                gain2.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + sound.echo1.duration);
+                osc2.connect(gain2);
+                gain2.connect(audioCtx.destination);
+                osc2.start();
+                osc2.stop(audioCtx.currentTime + sound.echo1.duration);
+            }, 60);
+            
+            setTimeout(() => {
+                const osc3 = audioCtx.createOscillator();
+                const gain3 = audioCtx.createGain();
+                osc3.type = sound.echo2.type;
+                osc3.frequency.setValueAtTime(sound.echo2.freq, audioCtx.currentTime);
+                gain3.gain.setValueAtTime(sound.echo2.vol * SETTINGS.sfxVol * volMultiplier, audioCtx.currentTime);
+                gain3.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + sound.echo2.duration);
+                osc3.connect(gain3);
+                gain3.connect(audioCtx.destination);
+                osc3.start();
+                osc3.stop(audioCtx.currentTime + sound.echo2.duration);
+            }, 120);
+            
+        } else if (sfxName === 'hit') {
+            // Çarpışma sesi (çift ton)
+            const osc1 = audioCtx.createOscillator();
+            const gain1 = audioCtx.createGain();
+            osc1.type = sound.main.type;
+            osc1.frequency.setValueAtTime(sound.main.freq, audioCtx.currentTime);
+            gain1.gain.setValueAtTime(sound.main.vol * SETTINGS.sfxVol * volMultiplier, audioCtx.currentTime);
+            gain1.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + sound.main.duration);
+            osc1.connect(gain1);
+            gain1.connect(audioCtx.destination);
+            osc1.start();
+            osc1.stop(audioCtx.currentTime + sound.main.duration);
+            
+            const osc2 = audioCtx.createOscillator();
+            const gain2 = audioCtx.createGain();
+            osc2.type = sound.secondary.type;
+            osc2.frequency.setValueAtTime(sound.secondary.freq, audioCtx.currentTime);
+            gain2.gain.setValueAtTime(sound.secondary.vol * SETTINGS.sfxVol * volMultiplier, audioCtx.currentTime);
+            gain2.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + sound.secondary.duration);
+            osc2.connect(gain2);
+            gain2.connect(audioCtx.destination);
+            osc2.start();
+            osc2.stop(audioCtx.currentTime + sound.secondary.duration);
+            
+        } else if (sfxName === 'buy') {
+            // Satın alma sesi (3 ton artan)
+            const osc1 = audioCtx.createOscillator();
+            const gain1 = audioCtx.createGain();
+            osc1.type = sound.main.type;
+            osc1.frequency.setValueAtTime(sound.main.freq, audioCtx.currentTime);
+            gain1.gain.setValueAtTime(sound.main.vol * SETTINGS.sfxVol * volMultiplier, audioCtx.currentTime);
+            gain1.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + sound.main.duration);
+            osc1.connect(gain1);
+            gain1.connect(audioCtx.destination);
+            osc1.start();
+            osc1.stop(audioCtx.currentTime + sound.main.duration);
+            
+            setTimeout(() => {
+                const osc2 = audioCtx.createOscillator();
+                const gain2 = audioCtx.createGain();
+                osc2.type = sound.middle.type;
+                osc2.frequency.setValueAtTime(sound.middle.freq, audioCtx.currentTime);
+                gain2.gain.setValueAtTime(sound.middle.vol * SETTINGS.sfxVol * volMultiplier, audioCtx.currentTime);
+                gain2.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + sound.middle.duration);
+                osc2.connect(gain2);
+                gain2.connect(audioCtx.destination);
+                osc2.start();
+                osc2.stop(audioCtx.currentTime + sound.middle.duration);
+            }, 100);
+            
+            setTimeout(() => {
+                const osc3 = audioCtx.createOscillator();
+                const gain3 = audioCtx.createGain();
+                osc3.type = sound.high.type;
+                osc3.frequency.setValueAtTime(sound.high.freq, audioCtx.currentTime);
+                gain3.gain.setValueAtTime(sound.high.vol * SETTINGS.sfxVol * volMultiplier, audioCtx.currentTime);
+                gain3.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + sound.high.duration);
+                osc3.connect(gain3);
+                gain3.connect(audioCtx.destination);
+                osc3.start();
+                osc3.stop(audioCtx.currentTime + sound.high.duration);
+            }, 200);
+            
+        } else if (sfxName === 'powerup') {
+            // Yetenek sesi (3 ton)
+            const osc1 = audioCtx.createOscillator();
+            const gain1 = audioCtx.createGain();
+            osc1.type = sound.low.type;
+            osc1.frequency.setValueAtTime(sound.low.freq, audioCtx.currentTime);
+            gain1.gain.setValueAtTime(sound.low.vol * SETTINGS.sfxVol * volMultiplier, audioCtx.currentTime);
+            gain1.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + sound.low.duration);
+            osc1.connect(gain1);
+            gain1.connect(audioCtx.destination);
+            osc1.start();
+            osc1.stop(audioCtx.currentTime + sound.low.duration);
+            
+            setTimeout(() => {
+                const osc2 = audioCtx.createOscillator();
+                const gain2 = audioCtx.createGain();
+                osc2.type = sound.mid.type;
+                osc2.frequency.setValueAtTime(sound.mid.freq, audioCtx.currentTime);
+                gain2.gain.setValueAtTime(sound.mid.vol * SETTINGS.sfxVol * volMultiplier, audioCtx.currentTime);
+                gain2.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + sound.mid.duration);
+                osc2.connect(gain2);
+                gain2.connect(audioCtx.destination);
+                osc2.start();
+                osc2.stop(audioCtx.currentTime + sound.mid.duration);
+            }, 100);
+            
+            setTimeout(() => {
+                const osc3 = audioCtx.createOscillator();
+                const gain3 = audioCtx.createGain();
+                osc3.type = sound.high.type;
+                osc3.frequency.setValueAtTime(sound.high.freq, audioCtx.currentTime);
+                gain3.gain.setValueAtTime(sound.high.vol * SETTINGS.sfxVol * volMultiplier, audioCtx.currentTime);
+                gain3.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + sound.high.duration);
+                osc3.connect(gain3);
+                gain3.connect(audioCtx.destination);
+                osc3.start();
+                osc3.stop(audioCtx.currentTime + sound.high.duration);
+            }, 200);
+            
+        } else if (sfxName === 'go') {
+            // GO sesi (çift ton)
+            const osc1 = audioCtx.createOscillator();
+            const gain1 = audioCtx.createGain();
+            osc1.type = sound.first.type;
+            osc1.frequency.setValueAtTime(sound.first.freq, audioCtx.currentTime);
+            gain1.gain.setValueAtTime(sound.first.vol * SETTINGS.sfxVol * volMultiplier, audioCtx.currentTime);
+            gain1.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + sound.first.duration);
+            osc1.connect(gain1);
+            gain1.connect(audioCtx.destination);
+            osc1.start();
+            osc1.stop(audioCtx.currentTime + sound.first.duration);
+            
+            const osc2 = audioCtx.createOscillator();
+            const gain2 = audioCtx.createGain();
+            osc2.type = sound.second.type;
+            osc2.frequency.setValueAtTime(sound.second.freq, audioCtx.currentTime);
+            gain2.gain.setValueAtTime(sound.second.vol * SETTINGS.sfxVol * volMultiplier, audioCtx.currentTime);
+            gain2.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + sound.second.duration);
+            osc2.connect(gain2);
+            gain2.connect(audioCtx.destination);
+            osc2.start();
+            osc2.stop(audioCtx.currentTime + sound.second.duration);
+            
+        } else if (sfxName === 'pause') {
+            // Duraklatma sesi (çift ton)
+            const osc1 = audioCtx.createOscillator();
+            const gain1 = audioCtx.createGain();
+            osc1.type = sound.down.type;
+            osc1.frequency.setValueAtTime(sound.down.freq, audioCtx.currentTime);
+            gain1.gain.setValueAtTime(sound.down.vol * SETTINGS.sfxVol * volMultiplier, audioCtx.currentTime);
+            gain1.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + sound.down.duration);
+            osc1.connect(gain1);
+            gain1.connect(audioCtx.destination);
+            osc1.start();
+            osc1.stop(audioCtx.currentTime + sound.down.duration);
+            
+            setTimeout(() => {
+                const osc2 = audioCtx.createOscillator();
+                const gain2 = audioCtx.createGain();
+                osc2.type = sound.up.type;
+                osc2.frequency.setValueAtTime(sound.up.freq, audioCtx.currentTime);
+                gain2.gain.setValueAtTime(sound.up.vol * SETTINGS.sfxVol * volMultiplier, audioCtx.currentTime);
+                gain2.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + sound.up.duration);
+                osc2.connect(gain2);
+                gain2.connect(audioCtx.destination);
+                osc2.start();
+                osc2.stop(audioCtx.currentTime + sound.up.duration);
+            }, 50);
+            
+        } else if (sfxName === 'themeChange') {
+            // Tema değiştirme sesi (sweep efekti)
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = sound.sweep.type;
+            osc.frequency.setValueAtTime(sound.sweep.freq, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(sound.sweep.endFreq, audioCtx.currentTime + sound.sweep.duration);
+            gain.gain.setValueAtTime(sound.sweep.vol * SETTINGS.sfxVol * volMultiplier, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + sound.sweep.duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + sound.sweep.duration);
+            
+        } else {
+            // Basit sesler
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = sound.type;
+            osc.frequency.setValueAtTime(sound.freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(sound.vol * SETTINGS.sfxVol * volMultiplier, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + sound.duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + sound.duration);
+        }
+    }
+};
+
+// YENİ SFX OBJESİ - Tüm sesler birbirinden farklı
+const SFX = {
+    button: () => SFX_SYSTEM.playSfx('button'),
+    jump: () => SFX_SYSTEM.playSfx('jump'),
+    score: () => SFX_SYSTEM.playSfx('score'),
+    coin: () => SFX_SYSTEM.playSfx('coin'),
+    hit: () => SFX_SYSTEM.playSfx('hit'),
+    buy: () => SFX_SYSTEM.playSfx('buy'),
+    powerup: () => SFX_SYSTEM.playSfx('powerup'),
+    count: () => SFX_SYSTEM.playSfx('countdown'),
+    go: () => SFX_SYSTEM.playSfx('go'),
+    select: () => SFX_SYSTEM.playSfx('select'),
+    pause: () => SFX_SYSTEM.playSfx('pause'),
+    ability: () => SFX_SYSTEM.playSfx('ability'),
+    menuOpen: () => SFX_SYSTEM.playSfx('menuOpen'),
+    menuClose: () => SFX_SYSTEM.playSfx('menuClose'),
+    error: () => SFX_SYSTEM.playSfx('error'),
+    themeChange: () => SFX_SYSTEM.playSfx('themeChange'),
+    birdCollect: () => SFX_SYSTEM.playSfx('birdCollect'),
+    pipePass: () => SFX_SYSTEM.playSfx('pipePass')
+};
+
+// Buton hover sesi (farklı bir ses)
+document.querySelectorAll('.sfx-btn').forEach(btn => { 
+    btn.addEventListener('mouseenter', () => { 
+        if(audioCtx.state === 'running') SFX.button(); 
+    });
+    
+    // Buton tıklama sesi (farklı bir ses)
+    btn.addEventListener('click', () => {
+        if(audioCtx.state === 'running') SFX.select();
+    });
+});
+
+function playMusic() {
+    if (isMusicPlaying) return; isMusicPlaying = true;
+    const notes = [261, 330, 392, 523, 392, 330, 294, 349, 440, 587, 440, 349];
+    let noteIndex = 0;
+    function playNote() {
+        if (!isMusicPlaying) return;
+        const osc1 = audioCtx.createOscillator(); const osc2 = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc1.type = 'square'; osc2.type = 'triangle';
+        osc1.frequency.value = notes[noteIndex]; osc2.frequency.value = notes[noteIndex] / 2; 
+        gain.gain.value = 0.03 * SETTINGS.musicVol;
+        osc1.connect(gain); osc2.connect(gain); gain.connect(audioCtx.destination);
+        osc1.start(); osc2.start();
+        osc1.stop(audioCtx.currentTime + 0.2); osc2.stop(audioCtx.currentTime + 0.2);
+        noteIndex = (noteIndex + 1) % notes.length;
+        musicOscillators.push({osc1, osc2, timeout: setTimeout(playNote, 300)});
+    }
+    playNote();
+}
+function stopMusic() { isMusicPlaying = false; musicOscillators.forEach(m => { clearTimeout(m.timeout); try { m.osc1.stop(); m.osc2.stop(); } catch(e){} }); musicOscillators = []; }
+
+// GÜNCELLENMİŞ KUŞ LİSTESİ
+const STANDARD_BIRDS = [
+    { id: 0, name: "Klasik", color: "#e74c3c", cost: 0, type: "standard", ability: "standard", size: 1 },
+    { id: 1, name: "Bulut", color: "#ecf0f1", cost: 25, type: "standard", ability: "floaty", size: 1 },
+    { id: 2, name: "Kaya", color: "#7f8c8d", cost: 50, type: "standard", ability: "heavy", size: 1.1 },
+    { id: 3, name: "Mikro", color: "#e84393", cost: 75, type: "standard", ability: "tiny", size: 0.6 },
+    { id: 4, name: "Midas", color: "#f1c40f", cost: 150, type: "standard", ability: "rich", size: 1 },
+    { id: 5, name: "Hayalet", color: "#9b59b6", cost: 250, type: "standard", ability: "ghost", size: 1 },
+    { id: 6, name: "Buz", color: "#00cec9", cost: 100, type: "standard", ability: "ice", size: 1 },
+    { id: 7, name: "Ateş", color: "#e74c3c", cost: 125, type: "standard", ability: "fire", size: 1 },
+    { id: 8, name: "Toprak", color: "#8B4513", cost: 150, type: "standard", ability: "earth", size: 1.2 },
+    { id: 9, name: "Hızlı", color: "#3498db", cost: 175, type: "standard", ability: "speedy", size: 0.9 },
+    { id: 10, name: "Tüy", color: "#f5f5f5", cost: 200, type: "standard", ability: "feather", size: 0.8 },
+    { id: 11, name: "Şanslı", color: "#2ecc71", cost: 225, type: "standard", ability: "lucky", size: 1 },
+    { id: 12, name: "Gökkuşağı", color: "#FF6B6B", cost: 300, type: "standard", ability: "rainbow", size: 1 }
+];
+
+const SPECIAL_BIRDS = [
+    { id: 101, name: "Hırsız", color: "#2c3e50", cost: 300, type: "special", ability: "magnet", size: 1, gender: 'male' },
+    { id: 102, name: "Hırsız Kız", color: "#34495e", cost: 300, type: "special", ability: "magnet", size: 1, gender: 'female' },
+    { id: 103, name: "Bebek", color: "#f1c40f", cost: 350, type: "special", ability: "baby", size: 1, gender: 'male' },
+    { id: 104, name: "Bebek Kız", color: "#f39c12", cost: 350, type: "special", ability: "baby", size: 1, gender: 'female' },
+    { id: 105, name: "Aşçı", color: "#ecf0f1", cost: 400, type: "special", ability: "shield", size: 1, gender: 'male' },
+    { id: 106, name: "Aşçı Kız", color: "#bdc3c7", cost: 400, type: "special", ability: "shield", size: 1, gender: 'female' },
+    { id: 107, name: "Vampir", color: "#2c3e50", cost: 450, type: "special", ability: "bat", size: 1, gender: 'male' },
+    { id: 108, name: "Vampir Kız", color: "#34495e", cost: 450, type: "special", ability: "bat", size: 1, gender: 'female' },
+    { id: 109, name: "Katil", color: "#95a5a6", cost: 500, type: "special", ability: "kill", size: 1, gender: 'male' },
+    { id: 110, name: "Katil Kız", color: "#7f8c8d", cost: 500, type: "special", ability: "kill", size: 1, gender: 'female' },
+    { id: 111, name: "Saat Adam", color: "#e67e22", cost: 550, type: "special", ability: "clock", size: 1, gender: 'male' },
+    { id: 112, name: "Saat Kadın", color: "#d35400", cost: 550, type: "special", ability: "clock", size: 1, gender: 'female' },
+    { id: 113, name: "Ninja", color: "#2c3e50", cost: 600, type: "special", ability: "ninja", size: 1, gender: 'male' },
+    { id: 114, name: "Ninja Kız", color: "#34495e", cost: 600, type: "special", ability: "ninja", size: 1, gender: 'female' },
+    { id: 115, name: "Robot", color: "#7f8c8d", cost: 650, type: "special", ability: "robot", size: 1, gender: 'male' },
+    { id: 116, name: "Robot Kız", color: "#95a5a6", cost: 650, type: "special", ability: "robot", size: 1, gender: 'female' },
+    { id: 117, name: "Sihirbaz", color: "#9b59b6", cost: 700, type: "special", ability: "wizard", size: 1, gender: 'male' },
+    { id: 118, name: "Sihirbaz Kız", color: "#8e44ad", cost: 700, type: "special", ability: "wizard", size: 1, gender: 'female' },
+    { id: 119, name: "Foton", color: "#3498db", cost: 750, type: "special", ability: "photon", size: 1, gender: 'male' },
+    { id: 120, name: "Foton Kız", color: "#2980b9", cost: 750, type: "special", ability: "photon", size: 1, gender: 'female' },
+    { id: 121, name: "Ejderha", color: "#e74c3c", cost: 800, type: "special", ability: "dragon", size: 1.3, gender: 'male' },
+    { id: 122, name: "Ejderha Kız", color: "#c0392b", cost: 800, type: "special", ability: "dragon", size: 1.3, gender: 'female' },
+    { id: 123, name: "Sürü", color: "#27ae60", cost: 850, type: "special", ability: "swarm", size: 1, gender: 'male' },
+    { id: 124, name: "Sürü Kız", color: "#2ecc71", cost: 850, type: "special", ability: "swarm", size: 1, gender: 'female' },
+    { id: 125, name: "Şaman", color: "#8e44ad", cost: 900, type: "special", ability: "shaman", size: 1, gender: 'male' },
+    { id: 126, name: "Şaman Kız", color: "#9b59b6", cost: 900, type: "special", ability: "shaman", size: 1, gender: 'female' }
+];
+
+const ALL_BIRDS = [...STANDARD_BIRDS, ...SPECIAL_BIRDS];
+
+let playerInventory = JSON.parse(localStorage.getItem('flappy_inventory_custom')) || [0];
+let currentBirdId = parseInt(localStorage.getItem('flappy_current_bird_custom')) || 0;
+
+// TEMA ÖZEL BUTON İKONLARI
+const THEME_BUTTON_ICONS = {
+    NORMAL: { play: '🚀', shop: '🛒', story: '📖', settings: '⚙️', back: '↩️', resume: '⏸️', quit: '🚪', select: '✓', buy: '💰', retry: '🔄', home: '🏠' },
+    CHRISTMAS: { play: '🎅', shop: '🎁', story: '📜', settings: '🔔', back: '↩️', resume: '⛄', quit: '🚪', select: '✅', buy: '💰', retry: '🔄', home: '🏠' },
+    HALLOWEEN: { play: '🎃', shop: '🦇', story: '📜', settings: '⚗️', back: '↩️', resume: '👻', quit: '🚪', select: '✓', buy: '💰', retry: '🔄', home: '🏠' },
+    CYBERPUNK: { play: '🤖', shop: '💾', story: '📄', settings: '⚙️', back: '↩️', resume: '⏸️', quit: '🚪', select: '✓', buy: '💰', retry: '🔄', home: '🏠' },
+    UNDERWATER: { play: '🐠', shop: '🐚', story: '📜', settings: '⚓', back: '↩️', resume: '⏸️', quit: '🚪', select: '✓', buy: '💰', retry: '🔄', home: '🏠' },
+    RETRO: { play: '🕹️', shop: '🎮', story: '📺', settings: '⚙️', back: '↩️', resume: '⏸️', quit: '🚪', select: '✓', buy: '💰', retry: '🔄', home: '🏠' },
+    SUNSET: { play: '🌅', shop: '🛍️', story: '📜', settings: '⚙️', back: '↩️', resume: '⏸️', quit: '🚪', select: '✓', buy: '💰', retry: '🔄', home: '🏠' },
+    DESERT: { play: '🐪', shop: '🏺', story: '📜', settings: '⚙️', back: '↩️', resume: '⏸️', quit: '🚪', select: '✓', buy: '💰', retry: '🔄', home: '🏠' },
+    SPACE: { play: '🚀', shop: '🛸', story: '📜', settings: '⚙️', back: '↩️', resume: '⏸️', quit: '🚪', select: '✓', buy: '💰', retry: '🔄', home: '🏠' },
+    FOREST: { play: '🌲', shop: '🍄', story: '📜', settings: '⚙️', back: '↩️', resume: '⏸️', quit: '🚪', select: '✓', buy: '💰', retry: '🔄', home: '🏠' }
+};
+
+// KUŞ SAYISI GÜNCELLEME FONKSİYONU
+function updateBirdCount() {
+    const totalBirds = ALL_BIRDS.length;
+    const ownedBirds = playerInventory.length;
+    
+    document.getElementById('owned-birds').textContent = ownedBirds;
+    document.getElementById('total-birds').textContent = totalBirds;
+    document.getElementById('shop-owned-birds').textContent = ownedBirds;
+    document.getElementById('shop-total-birds').textContent = totalBirds;
+    document.getElementById('total-birds-menu').textContent = totalBirds;
+}
+
+function getCurrencySymbol() {
+    if(currentTheme === 'CHRISTMAS') return '🎁';
+    if(currentTheme === 'HALLOWEEN') return '🎃';
+    if(currentTheme === 'CYBERPUNK') return '💾';
+    if(currentTheme === 'UNDERWATER') return '🐚';
+    if(currentTheme === 'RETRO') return '🕹️';
+    if(currentTheme === 'SUNSET') return '🌅';
+    if(currentTheme === 'DESERT') return '🏜️';
+    if(currentTheme === 'SPACE') return '🚀';
+    if(currentTheme === 'FOREST') return '🌲';
+    return '💎';
+}
+
+function updateCurrencyDisplays() {
+    const sym = getCurrencySymbol();
+    document.getElementById('currency-icon').innerText = sym;
+    document.getElementById('shop-currency-icon').innerText = sym;
+    document.getElementById('end-currency-icon').innerText = sym;
+}
+
+// TEMA ÖZEL BUTON İKONLARINI GÜNCELLE
+function updateButtonIcons() {
+    const icons = THEME_BUTTON_ICONS[currentTheme];
+    
+    // Ana menü butonları
+    document.getElementById('btn-play').innerHTML = `BAŞLA <span class="theme-icon">${icons.play}</span>`;
+    document.getElementById('btn-shop').innerHTML = `MARKET <span class="theme-icon">${icons.shop}</span>`;
+    document.getElementById('btn-story').innerHTML = `HİKAYE <span class="theme-icon">${icons.story}</span>`;
+    document.getElementById('btn-settings').innerHTML = `AYARLAR <span class="theme-icon">${icons.settings}</span>`;
+    
+    // Duraklatma menüsü
+    document.getElementById('btn-resume').innerHTML = `DEVAM ET <span class="theme-icon">${icons.resume}</span>`;
+    document.getElementById('btn-quit').innerHTML = `ÇIKIŞ <span class="theme-icon">${icons.quit}</span>`;
+    
+    // Market butonları
+    document.getElementById('tab-standard').innerHTML = `STANDART <span class="theme-icon">🐦</span>`;
+    document.getElementById('tab-special').innerHTML = `ÖZEL <span class="theme-icon">${icons.shop}</span>`;
+    document.getElementById('btn-shop-back').innerHTML = `GERİ <span class="theme-icon">${icons.back}</span>`;
+    
+    // Ayarlar butonları
+    document.getElementById('btn-settings-back').innerHTML = `GERİ <span class="theme-icon">${icons.back}</span>`;
+    
+    // Oyun bitti butonları
+    document.getElementById('btn-restart').innerHTML = `TEKRAR <span class="theme-icon">${icons.retry}</span>`;
+    document.getElementById('btn-home').innerHTML = `MENÜ <span class="theme-icon">${icons.home}</span>`;
+    
+    // Hikaye menüsü
+    document.getElementById('btn-story-back').innerHTML = `GERİ <span class="theme-icon">${icons.back}</span>`;
+    
+    // Detay modal butonları
+    document.getElementById('btn-detail-select').innerHTML = `SEÇ <span class="theme-icon">${icons.select}</span>`;
+    document.getElementById('btn-detail-buy').innerHTML = `SATIN AL <span class="theme-icon">${icons.buy}</span>`;
+}
+
+class Bird {
+    constructor() { this.reset(); }
+    reset() {
+        const stats = ALL_BIRDS.find(b => b.id === currentBirdId);
+        this.stats = stats;
+        this.x = canvas.width * 0.2; 
+        this.y = canvas.height / 2;
+        this.sizeMult = stats.size;
+        this.w = 36 * this.sizeMult; this.h = 26 * this.sizeMult;
+        this.velocity = 0; this.color = stats.color; this.ability = stats.ability;
+        this.rotation = 0;
+        
+        // YENİ KUŞ ÖZELLİKLERİ
+        switch(this.ability) {
+            case 'standard': this.gravity = 0.15; this.jumpStrength = 4.5; break; // KOLAYLAŞTIRILDI
+            case 'floaty': this.gravity = 0.10; this.jumpStrength = 3.8; break; // KOLAYLAŞTIRILDI
+            case 'heavy': this.gravity = 0.25; this.jumpStrength = 6.0; break; // KOLAYLAŞTIRILDI
+            case 'tiny': this.gravity = 0.12; this.jumpStrength = 4.3; break; // KOLAYLAŞTIRILDI
+            case 'rich': this.gravity = 0.15; this.jumpStrength = 4.5; break; // KOLAYLAŞTIRILDI
+            case 'ghost': this.gravity = 0.14; this.jumpStrength = 4.4; break; // KOLAYLAŞTIRILDI
+            case 'ice': this.gravity = 0.13; this.jumpStrength = 4.1; break; // KOLAYLAŞTIRILDI
+            case 'fire': this.gravity = 0.18; this.jumpStrength = 5.5; break; // KOLAYLAŞTIRILDI
+            case 'earth': this.gravity = 0.20; this.jumpStrength = 5.2; break; // KOLAYLAŞTIRILDI
+            case 'speedy': this.gravity = 0.16; this.jumpStrength = 5.7; break; // KOLAYLAŞTIRILDI
+            case 'feather': this.gravity = 0.08; this.jumpStrength = 3.5; break; // KOLAYLAŞTIRILDI
+            case 'lucky': this.gravity = 0.15; this.jumpStrength = 4.5; break; // KOLAYLAŞTIRILDI
+            case 'rainbow': this.gravity = 0.14; this.jumpStrength = 4.3; break; // KOLAYLAŞTIRILDI
+            default: this.gravity = 0.15; this.jumpStrength = 4.5; // KOLAYLAŞTIRILDI
+        }
+        
+        this.wingOffset = 0;
+        
+        // TEMA FİZİK AYARLARI
+        if(currentTheme === 'UNDERWATER') {
+            this.gravity *= 0.5;
+            this.jumpStrength *= 0.7;
+        }
+        if(currentTheme === 'SPACE') {
+            this.gravity *= 0.7;
+            this.jumpStrength *= 1.2;
+        }
+
+        abilityActive = false; abilityTimer = 0; cooldownTimer = 0;
+        if(stats.type === 'special') {
+            document.getElementById('ability-container').classList.remove('hidden');
+            
+            // YETENEK BEKLEME SÜRELERİ
+            switch(this.ability) {
+                case 'magnet': maxCooldown = 900; break;
+                case 'baby': maxCooldown = 600; break;
+                case 'shield': maxCooldown = 1200; break;
+                case 'bat': maxCooldown = 600; break;
+                case 'kill': maxCooldown = 600; break;
+                case 'clock': maxCooldown = 900; break;
+                case 'ninja': maxCooldown = 900; break;
+                case 'robot': maxCooldown = 600; break;
+                case 'wizard': maxCooldown = 900; break;
+                case 'photon': maxCooldown = 750; break;
+                case 'dragon': maxCooldown = 900; break;
+                case 'swarm': maxCooldown = 1200; break;
+                case 'shaman': maxCooldown = 900; break;
+                default: maxCooldown = 600;
+            }
+        } else {
+            document.getElementById('ability-container').classList.add('hidden');
+        }
+    }
+
+    draw(ctxOverride = null) {
+        let drawCtx = ctxOverride || ctx;
+        if(!ctxOverride) {
+            drawCtx.save();
+            drawCtx.translate(this.x + this.w/2, this.y + this.h/2);
+            let targetRotation = Math.min(Math.PI / 2.5, Math.max(-Math.PI / 6, this.velocity * 0.15));
+            this.rotation += (targetRotation - this.rotation) * 0.15; 
+            drawCtx.rotate(this.rotation);
+            drawCtx.translate(-(this.x + this.w/2), -(this.y + this.h/2));
+        }
+
+        let b = this.stats;
+        let x = ctxOverride ? 0 : this.x; 
+        let y = ctxOverride ? 0 : this.y;
+        let w = this.w; let h = this.h;
+
+        // YENİ KUŞ TASARIMLARI
+        let baseColor = b.color;
+        
+        // Gökkuşağı kuşu için özel renk
+        if(b.id === 12) {
+            const rainbowColors = ['#FF6B6B', '#FF8E53', '#FFD166', '#06D6A0', '#118AB2', '#073B4C'];
+            baseColor = rainbowColors[Math.floor(frames / 10) % rainbowColors.length];
+        }
+        
+        drawCtx.fillStyle = baseColor;
+        
+        if(currentTheme === 'RETRO') {
+            drawCtx.fillStyle = "#000";
+            drawCtx.fillRect(Math.floor(x/10)*10, Math.floor(y/10)*10, Math.ceil(w/10)*10, Math.ceil(h/10)*10);
+            drawCtx.fillStyle = baseColor;
+            drawCtx.fillRect(Math.floor(x/10)*10+2, Math.floor(y/10)*10+2, Math.ceil(w/10)*10-4, Math.ceil(h/10)*10-4);
+        } else {
+            drawCtx.fillRect(x, y, w, h);
+        }
+
+        // TEMA ÖZEL KUŞ SÜSLERİ
+        drawCtx.save();
+        // Her temada kuşun kafasına özel aksesuar ekle
+        switch(currentTheme) {
+            case 'CHRISTMAS':
+                // Noel şapkası
+                drawCtx.fillStyle = '#c0392b';
+                drawCtx.beginPath();
+                drawCtx.moveTo(x + w*0.3, y - 5);
+                drawCtx.lineTo(x + w*0.7, y - 5);
+                drawCtx.lineTo(x + w*0.65, y - 15);
+                drawCtx.lineTo(x + w*0.35, y - 15);
+                drawCtx.closePath();
+                drawCtx.fill();
+                drawCtx.fillStyle = '#fff';
+                drawCtx.fillRect(x + w*0.35, y - 15, w*0.3, 3);
+                break;
+                
+            case 'HALLOWEEN':
+                // Cadı şapkası
+                drawCtx.fillStyle = '#2c3e50';
+                drawCtx.beginPath();
+                drawCtx.moveTo(x + w*0.4, y - 5);
+                drawCtx.lineTo(x + w*0.6, y - 5);
+                drawCtx.lineTo(x + w*0.55, y - 20);
+                drawCtx.lineTo(x + w*0.45, y - 20);
+                drawCtx.closePath();
+                drawCtx.fill();
+                break;
+                
+            case 'CYBERPUNK':
+                // LED gözlük
+                drawCtx.fillStyle = '#00ffea';
+                drawCtx.fillRect(x + w*0.6, y + h*0.15, w*0.15, h*0.1);
+                drawCtx.fillRect(x + w*0.75, y + h*0.15, w*0.15, h*0.1);
+                drawCtx.fillStyle = '#ffffff';
+                drawCtx.fillRect(x + w*0.65, y + h*0.17, w*0.05, h*0.06);
+                drawCtx.fillRect(x + w*0.8, y + h*0.17, w*0.05, h*0.06);
+                break;
+                
+            case 'UNDERWATER':
+                // Dalgıç maskesi
+                drawCtx.fillStyle = '#3498db';
+                drawCtx.beginPath();
+                drawCtx.ellipse(x + w*0.65, y + h*0.25, w*0.2, h*0.15, 0, 0, Math.PI * 2);
+                drawCtx.fill();
+                drawCtx.fillStyle = '#ffffff';
+                drawCtx.beginPath();
+                drawCtx.ellipse(x + w*0.65, y + h*0.25, w*0.15, h*0.1, 0, 0, Math.PI * 2);
+                drawCtx.fill();
+                break;
+                
+            case 'RETRO':
+                // Pixel gözlük
+                drawCtx.fillStyle = '#00ff00';
+                drawCtx.fillRect(Math.floor((x + w*0.6)/5)*5, Math.floor((y + h*0.2)/5)*5, 10, 5);
+                drawCtx.fillRect(Math.floor((x + w*0.75)/5)*5, Math.floor((y + h*0.2)/5)*5, 10, 5);
+                break;
+                
+            case 'SUNSET':
+                // Güneş gözlüğü
+                drawCtx.fillStyle = '#e74c3c';
+                drawCtx.fillRect(x + w*0.6, y + h*0.2, w*0.15, h*0.08);
+                drawCtx.fillRect(x + w*0.75, y + h*0.2, w*0.15, h*0.08);
+                break;
+                
+            case 'DESERT':
+                // Kaktüs şapkası
+                drawCtx.fillStyle = '#27ae60';
+                drawCtx.fillRect(x + w*0.4, y - 8, w*0.2, 8);
+                for(let i=0; i<3; i++) {
+                    drawCtx.fillRect(x + w*0.35 + i*5, y - 8, 3, 5);
+                }
+                break;
+                
+            case 'SPACE':
+                // Uzay miğferi
+                drawCtx.fillStyle = '#f1c40f';
+                drawCtx.beginPath();
+                drawCtx.arc(x + w*0.5, y + h*0.2, w*0.25, 0, Math.PI * 2);
+                drawCtx.fill();
+                drawCtx.fillStyle = '#2c3e50';
+                drawCtx.fillRect(x + w*0.4, y + h*0.1, w*0.2, h*0.1);
+                break;
+                
+            case 'FOREST':
+                // Yaprak taç
+                drawCtx.fillStyle = '#27ae60';
+                for(let i=0; i<5; i++) {
+                    const angle = (i * Math.PI * 2/5) + frames * 0.02;
+                    drawCtx.beginPath();
+                    drawCtx.ellipse(x + w*0.5 + Math.cos(angle)*12, y - 5 + Math.sin(angle)*5, 6, 3, angle, 0, Math.PI * 2);
+                    drawCtx.fill();
+                }
+                break;
+        }
+        drawCtx.restore();
+
+        // KANAT & GÖZ
+        drawCtx.fillStyle = "#fff";
+        this.wingOffset = Math.sin(frames * 0.2) * 3;
+        let wingY = this.velocity < 0 ? y + h*0.5 + this.wingOffset : y + h*0.2 + this.wingOffset;
+        let wingWidth = w*0.5 + Math.abs(this.velocity) * 2;
+        drawCtx.fillRect(x - 4, wingY, wingWidth, h*0.3);
+        
+        // Göz
+        drawCtx.fillStyle = "#fff"; 
+        drawCtx.fillRect(x + w*0.65, y + h*0.1, w*0.3, h*0.35);
+        drawCtx.fillStyle = "#000"; 
+        drawCtx.fillRect(x + w*0.8, y + h*0.2, w*0.12, h*0.15);
+        
+        // Gaga/Ağız
+        drawCtx.fillStyle = "#f39c12"; 
+        drawCtx.fillRect(x + w*0.85, y + h*0.5, w*0.35, h*0.25);
+
+        // YENİ KUŞ ÖZEL DETAYLARI
+        if(b.id >= 6 && b.id <= 12) {
+            // Buz kuşu
+            if(b.id === 6) {
+                drawCtx.fillStyle = "#00cec9";
+                drawCtx.fillRect(x + w*0.3, y, w*0.4, h);
+                drawCtx.fillStyle = "#ffffff";
+                for(let i=0; i<3; i++) {
+                    drawCtx.fillRect(x + w*0.4, y + h*0.2 + i*10, 2, 5);
+                }
+            }
+            // Ateş kuşu
+            else if(b.id === 7) {
+                drawCtx.fillStyle = "#ff6b35";
+                drawCtx.beginPath();
+                drawCtx.moveTo(x + w*0.5, y);
+                drawCtx.lineTo(x + w*0.3, y + h*0.3);
+                drawCtx.lineTo(x + w*0.7, y + h*0.3);
+                drawCtx.closePath();
+                drawCtx.fill();
+            }
+            // Toprak kuşu
+            else if(b.id === 8) {
+                drawCtx.fillStyle = "#5D4037";
+                drawCtx.fillRect(x, y + h*0.7, w, h*0.3);
+            }
+            // Hızlı kuş
+            else if(b.id === 9) {
+                drawCtx.fillStyle = "#3498db";
+                drawCtx.beginPath();
+                drawCtx.moveTo(x + w, y + h*0.5);
+                drawCtx.lineTo(x + w*0.7, y + h*0.3);
+                drawCtx.lineTo(x + w*0.7, y + h*0.7);
+                drawCtx.closePath();
+                drawCtx.fill();
+            }
+            // Tüy kuşu
+            else if(b.id === 10) {
+                drawCtx.fillStyle = "#ffffff";
+                for(let i=0; i<5; i++) {
+                    drawCtx.fillRect(x + w*0.2 + i*5, y - 3, 2, 8);
+                }
+            }
+            // Şanslı kuş
+            else if(b.id === 11) {
+                drawCtx.fillStyle = "#f1c40f";
+                drawCtx.beginPath();
+                drawCtx.arc(x + w*0.5, y + h*0.3, 5, 0, Math.PI*2);
+                drawCtx.fill();
+            }
+            // Gökkuşağı kuşu
+            else if(b.id === 12) {
+                drawCtx.fillStyle = "#FF6B6B";
+                drawCtx.fillRect(x, y + h*0.8, w*0.2, h*0.2);
+                drawCtx.fillStyle = "#FF8E53";
+                drawCtx.fillRect(x + w*0.2, y + h*0.8, w*0.2, h*0.2);
+                drawCtx.fillStyle = "#FFD166";
+                drawCtx.fillRect(x + w*0.4, y + h*0.8, w*0.2, h*0.2);
+                drawCtx.fillStyle = "#06D6A0";
+                drawCtx.fillRect(x + w*0.6, y + h*0.8, w*0.2, h*0.2);
+                drawCtx.fillStyle = "#118AB2";
+                drawCtx.fillRect(x + w*0.8, y + h*0.8, w*0.2, h*0.2);
+            }
+        }
+
+        // Özel kuş detayları
+        if(b.type === 'special') {
+            if(b.ability === 'ninja') {
+                drawCtx.fillStyle = "#000";
+                drawCtx.fillRect(x + w*0.4, y, w*0.2, h*0.4);
+            } else if(b.ability === 'robot') {
+                drawCtx.fillStyle = "#7f8c8d";
+                drawCtx.fillRect(x, y, w, h*0.2);
+                drawCtx.fillRect(x, y + h*0.8, w, h*0.2);
+            } else if(b.ability === 'wizard') {
+                drawCtx.fillStyle = "#9b59b6";
+                drawCtx.beginPath();
+                drawCtx.arc(x + w*0.5, y, 8, 0, Math.PI*2);
+                drawCtx.fill();
+            } else if(b.ability === 'photon') {
+                drawCtx.fillStyle = "#3498db";
+                drawCtx.fillRect(x + w*0.4, y + h*0.4, w*0.2, h*0.2);
+                drawCtx.fillStyle = "#ffffff";
+                drawCtx.fillRect(x + w*0.45, y + h*0.45, w*0.1, h*0.1);
+            } else if(b.ability === 'dragon') {
+                drawCtx.fillStyle = "#e74c3c";
+                drawCtx.beginPath();
+                drawCtx.moveTo(x + w*0.8, y + h*0.3);
+                drawCtx.lineTo(x + w, y + h*0.5);
+                drawCtx.lineTo(x + w*0.8, y + h*0.7);
+                drawCtx.closePath();
+                drawCtx.fill();
+            } else if(b.ability === 'swarm') {
+                drawCtx.fillStyle = "#27ae60";
+                for(let i=0; i<3; i++) {
+                    drawCtx.fillRect(x + i*5, y - 5, 3, 3);
+                    drawCtx.fillRect(x + w - i*5, y - 5, 3, 3);
+                }
+            } else if(b.ability === 'shaman') {
+                drawCtx.fillStyle = "#8e44ad";
+                drawCtx.beginPath();
+                drawCtx.arc(x + w*0.5, y + h*0.5, 6, 0, Math.PI*2);
+                drawCtx.fill();
+                drawCtx.fillStyle = "#ffffff";
+                for(let i=0; i<4; i++) {
+                    const angle = (i * Math.PI/2);
+                    drawCtx.fillRect(x + w*0.5 + Math.cos(angle)*8 - 1, y + h*0.5 + Math.sin(angle)*8 - 1, 2, 2);
+                }
+            }
+        }
+
+        if(!ctxOverride) {
+            drawCtx.restore();
+            if(frames % 4 === 0 && gameState === 'PLAYING') createParticles(this.x, this.y + this.h/2, 1, this.color, 1, 0.5, 10);
+        }
+    }
+    
+    update() {
+        if(abilityActive) {
+            abilityTimer--;
+            if(abilityTimer <= 0) this.deactivateAbility();
+        } else if(cooldownTimer > 0) {
+            cooldownTimer--;
+        }
+        updateAbilityBtn();
+
+        // YENİ YETENEKLER
+        if(abilityActive) {
+            switch(this.stats.ability) {
+                case 'magnet': 
+                    coins.forEach(c => {
+                        if(c.x > this.x && c.x < this.x + 400 && !c.collected) {
+                            c.y += (this.y - c.y) * 0.1;
+                            c.x -= 5; 
+                        }
+                    });
+                    break;
+                case 'bat':
+                    this.velocity *= 0.9; 
+                    if(this.y < 0) this.y = 0;
+                    break;
+                case 'robot':
+                    coins.forEach(c => {
+                        if(c.x > this.x - 200 && c.x < this.x + 200 && !c.collected) {
+                            c.y += (this.y - c.y) * 0.05;
+                            c.x += (this.x - c.x) * 0.05;
+                        }
+                    });
+                    break;
+                case 'ninja':
+                    // Görünmezlik - çarpışma kontrolü yapılmaz
+                    break;
+                case 'photon':
+                    // Işınlanma - hız artar
+                    gameSpeed = 3.0;
+                    break;
+                case 'dragon':
+                    // Ateş topu - boruları yok eder
+                    pipes.forEach(p => {
+                        if(!p.destroyed && p.x > this.x && p.x < this.x + 150) {
+                            p.destroyed = true;
+                            createParticles(p.x + p.w/2, p.topH + p.gap/2, 20, "#e74c3c", 5, 5, 30);
+                        }
+                    });
+                    break;
+            }
+        }
+
+        this.velocity += this.gravity; 
+        this.y += this.velocity;
+        
+        if (this.y + this.h > canvas.height - 50) { 
+            this.y = canvas.height - 50 - this.h; 
+            gameOver(); 
+        }
+        if (this.y < 0) { 
+            this.y = 0; 
+            this.velocity = 0; 
+        }
+    }
+
+    flap() {
+        this.velocity = -this.jumpStrength; 
+        SFX.jump(); // Zıplama sesi (farklı)
+        createParticles(this.x + this.w/2, this.y + this.h, 10, "#fff", 2, 2, 20);
+    }
+
+    activateAbility() {
+        if(cooldownTimer > 0 || abilityActive) return;
+        abilityActive = true;
+        SFX.powerup(); // Yetenek sesi (farklı)
+        
+        // YENİ YETENEK SÜRELERİ
+        switch(this.stats.ability) {
+            case 'magnet': abilityDuration = 300; break;
+            case 'baby': abilityDuration = 300; this.w /= 2; this.h /= 2; break;
+            case 'shield': abilityDuration = 300; break;
+            case 'bat': abilityDuration = 240; this.gravity = 0; break;
+            case 'kill': abilityDuration = 180; break;
+            case 'clock': abilityDuration = 300; gameSpeed = 1.25; break;
+            case 'ninja': abilityDuration = 300; break;
+            case 'robot': abilityDuration = 240; break;
+            case 'wizard': abilityDuration = 300; break;
+            case 'photon': abilityDuration = 150; break;
+            case 'dragon': abilityDuration = 180; break;
+            case 'swarm': abilityDuration = 240; break;
+            case 'shaman': abilityDuration = 300; break;
+            default: abilityDuration = 300;
+        }
+        
+        abilityTimer = abilityDuration;
+    }
+
+    deactivateAbility() {
+        abilityActive = false;
+        cooldownTimer = maxCooldown;
+        
+        switch(this.stats.ability) {
+            case 'baby': 
+                this.w = 36 * this.sizeMult; 
+                this.h = 26 * this.sizeMult; 
+                break;
+            case 'bat': 
+                this.gravity = currentTheme === 'UNDERWATER' ? 0.09 : 0.18; 
+                break;
+            case 'clock': 
+            case 'photon':
+                gameSpeed = 2.5; 
+                break;
+        }
+    }
+}
+const bird = new Bird();
+const pipes = []; const coins = []; const particles = [];
+
+class Pipe {
+    constructor() {
+        this.x = canvas.width; 
+        this.w = 60; 
+        // BORU BOŞLUĞU ARTIRILDI: 145 -> 165 (DAHA KOLAY)
+        this.gap = 165; 
+        
+        const minTopH = 60; // Daha küçük minimum yükseklik
+        const maxTopH = canvas.height - this.gap - 100; // Daha büyük maksimum yükseklik
+        this.topH = Math.random() * (maxTopH - minTopH) + minTopH;
+        this.passed = false; 
+        this.hasCoin = true;
+        this.destroyed = false; 
+        this.color1 = (CUSTOM_SETTINGS.hour < 6 || CUSTOM_SETTINGS.hour > 19) ? "#145a32" : "#27ae60"; 
+        this.color2 = (CUSTOM_SETTINGS.hour < 6 || CUSTOM_SETTINGS.hour > 19) ? "#1e8449" : "#2ecc71";
+    }
+    
+    draw() {
+        if(this.destroyed) ctx.globalAlpha = 0.2;
+        
+        // TEMA ÖZEL BORU TASARIMLARI
+        if(currentTheme === 'CHRISTMAS') {
+            ctx.fillStyle = "#c0392b"; 
+            ctx.fillRect(this.x, 0, this.w, this.topH); 
+            ctx.fillRect(this.x, this.topH + this.gap, this.w, canvas.height);
+            ctx.fillStyle = "#fff"; 
+            ctx.fillRect(this.x - 4, this.topH - 28, this.w + 8, 28); 
+            ctx.fillRect(this.x - 4, this.topH + this.gap, this.w + 8, 28);
+        } 
+        else if (currentTheme === 'HALLOWEEN') {
+            ctx.fillStyle = "#2c3e50";
+            ctx.fillRect(this.x, 0, this.w, this.topH); 
+            ctx.fillRect(this.x, this.topH + this.gap, this.w, canvas.height);
+            ctx.strokeStyle = "#8e44ad"; 
+            ctx.lineWidth = 2; 
+            ctx.strokeRect(this.x, 0, this.w, this.topH); 
+            ctx.strokeRect(this.x, this.topH + this.gap, this.w, canvas.height);
+        } 
+        else if (currentTheme === 'CYBERPUNK') {
+            ctx.fillStyle = "#000"; 
+            ctx.fillRect(this.x, 0, this.w, this.topH); 
+            ctx.fillRect(this.x, this.topH + this.gap, this.w, canvas.height);
+            ctx.shadowBlur = 10; 
+            ctx.shadowColor = "#00ffea";
+            ctx.strokeStyle = "#00ffea"; 
+            ctx.lineWidth = 2; 
+            ctx.strokeRect(this.x, 0, this.w, this.topH); 
+            ctx.strokeRect(this.x, this.topH + this.gap, this.w, canvas.height);
+            ctx.shadowBlur = 0;
+        } 
+        else {
+            // NORMAL tema
+            ctx.fillStyle = this.color1; 
+            ctx.fillRect(this.x, 0, this.w, this.topH); 
+            ctx.fillRect(this.x, this.topH + this.gap, this.w, canvas.height);
+            ctx.fillStyle = this.color2; 
+            ctx.fillRect(this.x+4, 0, this.w-8, this.topH); 
+            ctx.fillRect(this.x+4, this.topH + this.gap, this.w-8, canvas.height);
+            ctx.fillStyle = this.color1; 
+            ctx.fillRect(this.x - 4, this.topH - 28, this.w + 8, 28); 
+            ctx.fillRect(this.x - 4, this.topH + this.gap, this.w + 8, 28);
+        }
+        ctx.globalAlpha = 1.0;
+    }
+    
+    update() { this.x -= gameSpeed; }
+}
+
+class Coin {
+    constructor(x, y) { this.x = x; this.y = y; this.size = 28; this.collected = false; this.frame = 0; }
+    update() { this.x -= gameSpeed; this.frame++; }
+    draw() {
+        if(this.collected) return;
+        let bounce = Math.sin(this.frame * 0.1) * 5; 
+        let scale = 1 + Math.sin(this.frame * 0.15) * 0.1; 
+        ctx.save(); 
+        ctx.translate(this.x + this.size/2, this.y + this.size/2 + bounce); 
+        ctx.scale(scale, scale);
+        
+        ctx.fillStyle = "#f1c40f"; 
+        ctx.beginPath(); 
+        ctx.moveTo(0, -this.size/2); 
+        ctx.lineTo(this.size/2, 0); 
+        ctx.lineTo(0, this.size/2); 
+        ctx.lineTo(-this.size/2, 0); 
+        ctx.closePath(); 
+        ctx.fill();
+        ctx.fillStyle = "#f39c12"; 
+        ctx.beginPath(); 
+        ctx.moveTo(0, -this.size/2); 
+        ctx.lineTo(-this.size/2, 0); 
+        ctx.lineTo(0, this.size/2); 
+        ctx.fill();
+        ctx.fillStyle = "#fff"; 
+        ctx.fillRect(-this.size*0.2, -this.size*0.2, this.size*0.15, this.size*0.15); 
+        
+        ctx.restore();
+    }
+}
+
+function createParticles(x, y, count, color, speedBase, speedVarY=1, lifeBase=30) {
+    for(let i=0; i<count; i++){
+        particles.push({
+            x: x, y: y, vx: (Math.random() - 0.5) * speedBase * 3, vy: (Math.random() - 0.5) * speedBase * 3 * speedVarY,
+            life: Math.random() * lifeBase + 10, maxLife: lifeBase + 10, color: color, size: Math.random() * 4 + 3, gravity: Math.random() * 0.1
+        });
+    }
+}
+function drawParticles() {
+    for(let i=0; i<particles.length; i++){
+        let p = particles[i]; let alpha = p.life / p.maxLife; 
+        ctx.fillStyle = p.color; ctx.globalAlpha = alpha; ctx.fillRect(p.x, p.y, p.size, p.size);
+        p.x += p.vx; p.y += p.vy; p.vy += p.gravity; p.life--; ctx.globalAlpha = 1.0;
+    }
+    for(let i=particles.length-1; i>=0; i--){ if(particles[i].life <= 0) particles.splice(i, 1); }
+}
+
+function update() {
+    if(shakeIntensity > 0) shakeIntensity *= 0.9;
+    
+    // Tema özel nesneleri güncelle
+    themeObjects.forEach(obj => {
+        if(obj.type === 'planet' || obj.type === 'leaf') {
+            obj.x -= obj.speed;
+            if(obj.x < -50) {
+                obj.x = canvas.width + 50;
+                obj.y = Math.random() * canvas.height * 0.5;
+            }
+            if(obj.type === 'leaf') {
+                obj.swing += 0.05;
+                obj.y += Math.sin(obj.swing) * 0.3;
+            }
+        }
+    });
+    
+    skyParticles.forEach(p => {
+        if(p.type === 'digital') {
+            p.y += p.speed;
+            if(p.y > canvas.height) { p.y = -20; p.x = Math.random() * canvas.width; }
+        } else if(p.type === 'bubble') {
+            p.y += p.speed;
+            if(p.y < 0) { p.y = canvas.height + 10; p.x = Math.random() * canvas.width; }
+        } else if(p.type === 'pixel') {
+            p.y += p.speed;
+            if(p.y > canvas.height) { 
+                p.y = -20; 
+                p.x = Math.floor(Math.random() * canvas.width / 10) * 10;
+                p.color = ['#00ff00', '#0000ff', '#ff00ff'][Math.floor(Math.random() * 3)];
+            }
+        } else {
+            p.y += p.speed; 
+            p.x += (CUSTOM_SETTINGS.weather === 'STORM' ? -3 : 0); 
+            if(CUSTOM_SETTINGS.weather === 'SNOW') p.x += Math.sin(frames * 0.01 + p.y) * 0.2; 
+            if (p.y > canvas.height) { p.y = -10; p.x = Math.random() * canvas.width; }
+            if (p.x < -10) { p.x = canvas.width + 10; }
+        }
+    });
+    
+    movingClouds.forEach(c => {
+        c.x -= c.speed; if (c.x < -200 * c.scale) { c.x = canvas.width + 100; c.y = Math.random() * 150 + 30; }
+    });
+
+    if (gameState !== 'PLAYING') return;
+
+    bird.update(); frames++;
+
+    if(abilityActive && (bird.stats.ability === 'kill' || bird.stats.ability === 'dragon')) {
+        pipes.forEach(p => {
+            if(!p.destroyed && p.x > bird.x && p.x < bird.x + 150) {
+                p.destroyed = true;
+                createParticles(p.x + p.w/2, p.topH + p.gap/2, 30, "#fff", 5, 5, 30);
+                SFX.hit(); 
+            }
+        });
+    }
+
+    let spawnRate = Math.floor(canvas.width / gameSpeed / 1.5) + 40; // Daha az sıklıkta boru
+    if (frames % spawnRate === 0) { 
+        let p = new Pipe(); pipes.push(p);
+        if(p.hasCoin) coins.push(new Coin(p.x + 20, p.topH + (p.gap/2) - 14));
+    }
+
+    for (let i = 0; i < pipes.length; i++) {
+        let p = pipes[i]; p.update();
+        let birdRect = {x: bird.x + 7, y: bird.y + 7, w: bird.w - 14, h: bird.h - 14};
+        
+        // Ninja yeteneği aktifse çarpışma kontrolü yapma
+        if(abilityActive && bird.stats.ability === 'ninja') {
+            // Görünmez olduğu için çarpışma yok
+        } else {
+            let isCollision = (rectIntersect(birdRect, {x: p.x, y: 0, w: p.w, h: p.topH}) || rectIntersect(birdRect, {x: p.x, y: p.topH + p.gap, w: p.w, h: canvas.height}));
+            
+            if (isCollision && !p.destroyed) {
+                if(abilityActive && bird.stats.ability === 'shield') {
+                    // Kalkan aktif, hasar yok
+                } else if(bird.stats.ability === 'ghost' && Math.random() < 0.5) {
+                    createParticles(bird.x+bird.w/2, bird.y+bird.h/2, 20, "#9b59b6", 4, 1, 30); 
+                    SFX.coin(); 
+                } else { 
+                    gameOver(); 
+                }
+            }
+        }
+
+        if (p.x + p.w < bird.x && !p.passed) { 
+            score++; p.passed = true; 
+            document.getElementById('scoreHud').innerText = "Score: " + score; 
+            createParticles(p.x + p.w/2, p.topH + p.gap/2, 15, "#27ae60", 3, 2, 25);
+            SFX.pipePass(); // Borudan geçme sesi (farklı)
+        }
+        if (p.x + p.w < -100) { pipes.shift(); i--; }
+    }
+
+    for (let i = 0; i < coins.length; i++) {
+        let c = coins[i]; c.update();
+        if (!c.collected && rectIntersect({x: bird.x, y: bird.y, w: bird.w, h: bird.h}, {x: c.x, y: c.y, w: c.size, h: c.size})) {
+            c.collected = true; 
+            let gain = 1;
+            
+            // Midas kuşu için 2x para
+            if(bird.stats.ability === 'rich') gain = 2;
+            // Şanslı kuş için %50 şansla ekstra para
+            else if(bird.stats.ability === 'lucky' && Math.random() < 0.5) gain = 2;
+            
+            money += gain; 
+            earnedMoneyThisRound += gain;
+            updateMoneyDisplay(); 
+            SFX.coin(); // Para alma sesi (farklı)
+            createParticles(c.x+c.size/2, c.y+c.size/2, 25, "#f1c40f", 6, 1, 50); 
+            createParticles(c.x+c.size/2, c.y+c.size/2, 15, "#fff", 4, 1, 30);
+        }
+        if (c.x + c.size < -100) { coins.shift(); i--; }
+    }
+}
+
+function updateAbilityBtn() {
+    const btn = document.getElementById('btn-ability');
+    const timer = document.getElementById('ability-timer');
+    if(abilityActive) {
+        btn.classList.add('ready'); btn.classList.remove('cooldown');
+        btn.style.background = "#2ecc71"; 
+        timer.classList.add('hidden');
+    } else if (cooldownTimer > 0) {
+        btn.classList.add('cooldown'); btn.classList.remove('ready');
+        btn.style.background = "#7f8c8d";
+        timer.classList.remove('hidden');
+        timer.innerText = Math.ceil(cooldownTimer / 60); 
+    } else {
+        btn.classList.add('ready'); btn.classList.remove('cooldown');
+        btn.style.background = "#9b59b6"; 
+        timer.classList.add('hidden');
+    }
+}
+
+function getSkyGradient(hour) {
+    // TEMA ÖZEL GÖKYÜZÜ RENKLERİ
+    if(currentTheme === 'HALLOWEEN') return ["#2d3436", "#6c5ce7"];
+    if(currentTheme === 'CYBERPUNK') return ["#000000", "#1e272e"];
+    if(currentTheme === 'UNDERWATER') return ["#0984e3", "#00cec9"];
+    if(currentTheme === 'RETRO') return ["#000066", "#000033"];
+    if(currentTheme === 'SUNSET') return ["#e74c3c", "#f39c12"];
+    if(currentTheme === 'DESERT') return ["#d35400", "#f39c12"];
+    if(currentTheme === 'SPACE') return ["#000033", "#000011"];
+    if(currentTheme === 'FOREST') return ["#27ae60", "#145a32"];
+    
+    if (hour >= 20 || hour <= 4) return ["#000000", "#0B0B3B"]; 
+    if (hour >= 5 && hour <= 7) return ["#2c3e50", "#e67e22"]; 
+    if (hour >= 8 && hour <= 16) return ["#3498db", "#87CEEB"]; 
+    if (hour >= 17 && hour <= 19) return ["#8e44ad", "#e74c3c"]; 
+    return ["#3498db", "#87CEEB"];
+}
+
+function draw() {
+    ctx.save();
+    if(shakeIntensity > 0) {
+        let dx = (Math.random()-0.5) * shakeIntensity; let dy = (Math.random()-0.5) * shakeIntensity;
+        ctx.translate(dx, dy);
+    }
+    
+    let colors = getSkyGradient(CUSTOM_SETTINGS.hour);
+    let grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    grad.addColorStop(0, colors[0]); grad.addColorStop(1, colors[1]);
+    if(CUSTOM_SETTINGS.weather === 'STORM') { 
+        grad = ctx.createLinearGradient(0, 0, 0, canvas.height); 
+        grad.addColorStop(0, currentTheme === 'SUNSET' ? "#8e44ad" : "#2c3e50"); 
+        grad.addColorStop(1, "#000"); 
+    }
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Yıldızlar (gece temaları için)
+    if ((CUSTOM_SETTINGS.hour >= 20 || CUSTOM_SETTINGS.hour <= 5) && currentTheme !== 'CYBERPUNK' && currentTheme !== 'SPACE') {
+        ctx.fillStyle = (currentTheme === 'CHRISTMAS') ? "#ffff00" : "#FFF";
+        stars.forEach(s => { ctx.fillRect(s.x, s.y, s.size, s.size); });
+    }
+    
+    // Tema özel nesneleri çiz
+    themeObjects.forEach(obj => {
+        if(obj.type === 'planet') {
+            ctx.fillStyle = obj.color;
+            ctx.beginPath();
+            ctx.arc(obj.x, obj.y, obj.size, 0, Math.PI*2);
+            ctx.fill();
+            if(obj.size > 25) {
+                ctx.strokeStyle = "rgba(255,255,255,0.3)";
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(obj.x, obj.y, obj.size + 5, 0, Math.PI*2);
+                ctx.stroke();
+            }
+        } else if(obj.type === 'leaf') {
+            ctx.fillStyle = obj.color;
+            ctx.save();
+            ctx.translate(obj.x, obj.y);
+            ctx.rotate(obj.swing * 0.1);
+            ctx.beginPath();
+            ctx.ellipse(0, 0, obj.size, obj.size/2, 0, 0, Math.PI*2);
+            ctx.fill();
+            ctx.restore();
+        } else if(obj.type === 'cactus') {
+            ctx.fillStyle = obj.color;
+            ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
+            ctx.fillRect(obj.x - 10, obj.y + 20, 10, 5);
+            ctx.fillRect(obj.x + obj.width, obj.y + 40, 10, 5);
+            ctx.strokeStyle = "#145a32";
+            ctx.lineWidth = 1;
+            for(let i=0; i<obj.height; i+=10) {
+                ctx.beginPath();
+                ctx.moveTo(obj.x, obj.y + i);
+                ctx.lineTo(obj.x - 3, obj.y + i + 3);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(obj.x + obj.width, obj.y + i);
+                ctx.lineTo(obj.x + obj.width + 3, obj.y + i + 3);
+                ctx.stroke();
+            }
+        } else if(obj.type === 'sand') {
+            ctx.fillStyle = obj.color;
+            ctx.fillRect(obj.x, obj.y, obj.size, obj.size);
+        }
+    });
+
+    let cx = canvas.width / 2; let cy = canvas.height; let angle = ((CUSTOM_SETTINGS.hour - 6) / 12) * Math.PI; 
+    if (CUSTOM_SETTINGS.hour >= 6 && CUSTOM_SETTINGS.hour <= 18 && currentTheme === 'NORMAL') {
+        if(CUSTOM_SETTINGS.weather !== 'STORM' && CUSTOM_SETTINGS.weather !== 'RAIN') {
+            let sunX = cx - Math.cos(angle) * (canvas.width * 0.4); let sunY = cy - Math.sin(angle) * (canvas.height * 0.8);
+            ctx.fillStyle = "#FDB813"; ctx.fillRect(sunX, sunY, 60, 60); ctx.fillStyle = "rgba(253, 184, 19, 0.3)"; ctx.fillRect(sunX-10, sunY-10, 80, 80);
+        }
+    } else if (currentTheme !== 'SPACE' && currentTheme !== 'CYBERPUNK') {
+        let moonAngle = ((CUSTOM_SETTINGS.hour - 18) / 12) * Math.PI; if (CUSTOM_SETTINGS.hour <= 6) moonAngle = ((CUSTOM_SETTINGS.hour + 6) / 12) * Math.PI;
+        let mX = cx - Math.cos(moonAngle) * (canvas.width * 0.4); let mY = cy - Math.sin(moonAngle) * (canvas.height * 0.8);
+        ctx.fillStyle = "#f6f6f6"; ctx.beginPath(); ctx.arc(mX, mY, 40, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = colors[1]; ctx.beginPath(); ctx.arc(mX - 15, mY - 5, 35, 0, Math.PI*2); ctx.fill();
+    }
+
+    // Bulutlar
+    if(currentTheme !== 'SPACE' && currentTheme !== 'CYBERPUNK' && currentTheme !== 'UNDERWATER') {
+        ctx.fillStyle = (CUSTOM_SETTINGS.hour >= 20 || CUSTOM_SETTINGS.hour <= 5) ? "#34495e" : (CUSTOM_SETTINGS.weather === 'RAIN' || CUSTOM_SETTINGS.weather === 'STORM' ? "#555" : "#FFF");
+        movingClouds.forEach(c => { 
+            ctx.save(); 
+            ctx.translate(c.x, c.y); 
+            ctx.scale(c.scale, c.scale); 
+            ctx.fillRect(0, 0, 120, 40); 
+            ctx.fillRect(20, -20, 70, 20); 
+            ctx.fillRect(-15, 15, 40, 15); 
+            ctx.restore(); 
+        });
+    }
+
+    // Ufuk çizgisi
+    ctx.fillStyle = (CUSTOM_SETTINGS.hour >= 20 || CUSTOM_SETTINGS.hour <= 5) ? "#1a252f" : "#8B4513";
+    if(currentTheme === 'DESERT') ctx.fillStyle = "#a04000";
+    if(currentTheme === 'FOREST') ctx.fillStyle = "#145a32";
+    if(currentTheme === 'SPACE') ctx.fillStyle = "#000011";
+    
+    ctx.beginPath(); ctx.moveTo(0, canvas.height - 50); ctx.lineTo(canvas.width * 0.3, canvas.height - 300); ctx.lineTo(canvas.width * 0.6, canvas.height - 50); ctx.lineTo(canvas.width * 0.8, canvas.height - 200); ctx.lineTo(canvas.width, canvas.height - 50); ctx.lineTo(canvas.width, canvas.height); ctx.lineTo(0, canvas.height); ctx.fill();
+    
+    if(CUSTOM_SETTINGS.weather === 'SNOW' || currentTheme === 'CHRISTMAS') {
+        ctx.fillStyle = (CUSTOM_SETTINGS.hour >= 20 || CUSTOM_SETTINGS.hour <= 5) ? "#bdc3c7" : "#FFF"; 
+        ctx.beginPath(); ctx.moveTo(canvas.width*0.25, canvas.height-250); ctx.lineTo(canvas.width*0.3, canvas.height-300); ctx.lineTo(canvas.width*0.35, canvas.height-250); ctx.fill();
+    }
+
+    // ZEMİN RENKLERİ
+    if(currentTheme === 'CHRISTMAS') ctx.fillStyle = "#ecf0f1";
+    else if(currentTheme === 'HALLOWEEN') ctx.fillStyle = "#2c2c2c";
+    else if(currentTheme === 'CYBERPUNK') ctx.fillStyle = "#000";
+    else if(currentTheme === 'UNDERWATER') ctx.fillStyle = "#e17055";
+    else if(currentTheme === 'RETRO') ctx.fillStyle = "#00aa00";
+    else if(currentTheme === 'SUNSET') ctx.fillStyle = "#e67e22";
+    else if(currentTheme === 'DESERT') ctx.fillStyle = "#d35400";
+    else if(currentTheme === 'SPACE') ctx.fillStyle = "#2c3e50";
+    else if(currentTheme === 'FOREST') ctx.fillStyle = "#27ae60";
+    else ctx.fillStyle = ((CUSTOM_SETTINGS.hour >= 20 || CUSTOM_SETTINGS.hour <= 5) ? "#0e6655" : "#228B22"); 
+    
+    ctx.fillRect(0, canvas.height - 50, canvas.width, 15);
+    
+    // Zemin gölgesi
+    ctx.fillStyle = (CUSTOM_SETTINGS.hour >= 20 || CUSTOM_SETTINGS.hour <= 5) ? "#4d3a28" : "#654321"; 
+    ctx.fillRect(0, canvas.height - 35, canvas.width, 35);
+    
+    if(CUSTOM_SETTINGS.weather === 'SNOW' || currentTheme === 'CHRISTMAS') { 
+        ctx.fillStyle = "#fff"; ctx.fillRect(0, canvas.height - 50, canvas.width, 5); 
+    }
+
+    // Partiküller
+    ctx.fillStyle = (CUSTOM_SETTINGS.weather === 'RAIN' || CUSTOM_SETTINGS.weather === 'STORM') ? "rgba(173, 216, 230, 0.6)" : "rgba(255, 255, 255, 0.8)";
+    if(currentTheme === 'HALLOWEEN') ctx.fillStyle = "rgba(255, 165, 0, 0.5)"; 
+    if(currentTheme === 'CYBERPUNK') ctx.fillStyle = "rgba(0, 255, 234, 0.5)";
+    if(currentTheme === 'UNDERWATER') ctx.fillStyle = "rgba(255, 255, 255, 0.3)";
+    if(currentTheme === 'RETRO') ctx.fillStyle = "rgba(0, 255, 0, 0.5)";
+    
+    skyParticles.forEach(p => {
+        if(p.color) ctx.fillStyle = p.color;
+        ctx.fillRect(p.x, p.y, p.w || p.size, p.h || p.size);
+    });
+
+    if(gameState === 'PLAYING' || gameState === 'GAMEOVER' || gameState === 'PAUSED' || gameState === 'GETREADY') {
+        pipes.forEach(p => p.draw()); coins.forEach(c => c.draw()); drawParticles(); bird.draw();
+    }
+
+    if(CUSTOM_SETTINGS.weather === 'FOG' || currentTheme === 'HALLOWEEN') { 
+        ctx.fillStyle = currentTheme === 'HALLOWEEN' ? "rgba(128, 0, 128, 0.2)" : "rgba(255, 255, 255, 0.2)"; 
+        ctx.fillRect(0, 0, canvas.width, canvas.height); 
+    }
+    if(CUSTOM_SETTINGS.weather === 'STORM') { 
+        ctx.fillStyle = "rgba(0, 0, 0, 0.3)"; ctx.fillRect(0, 0, canvas.width, canvas.height); 
+    }
+
+    ctx.restore();
+}
+
+function loop() { update(); draw(); requestAnimationFrame(loop); }
+function rectIntersect(r1, r2) { return !(r2.x > r1.x + r1.w || r2.x + r2.w < r1.x || r2.y > r1.y + r1.h || r2.y + r2.h < r1.y); }
+
+function startSequence() {
+    bird.reset(); pipes.length = 0; coins.length = 0; particles.length = 0; score = 0; frames = 0; earnedMoneyThisRound = 0; shakeIntensity = 0;
+    gameSpeed = 2.5;
+    document.getElementById('scoreHud').innerText = "Score: " + score;
+    document.getElementById('bird-count-display').classList.remove('hidden');
+    toggleMenus('hud');
+    gameState = 'GETREADY';
+    audioCtx.resume();
+    
+    countdownTimer = 3;
+    const cdDisplay = document.getElementById('countdown-display');
+    cdDisplay.classList.remove('hidden'); cdDisplay.classList.add('count-anim'); cdDisplay.innerText = countdownTimer; SFX.count();
+
+    const cdInterval = setInterval(() => {
+        countdownTimer--;
+        if(countdownTimer > 0) { cdDisplay.innerText = countdownTimer; SFX.count(); } 
+        else {
+            clearInterval(cdInterval); cdDisplay.innerText = "GO!"; SFX.go();
+            setTimeout(() => { cdDisplay.classList.remove('count-anim'); cdDisplay.classList.add('hidden'); gameState = 'PLAYING'; playMusic(); }, 500);
+        }
+    }, 800);
+}
+
+function togglePause() {
+    if(gameState === 'PLAYING') {
+        gameState = 'PAUSED'; 
+        stopMusic(); 
+        document.getElementById('pause-overlay').classList.remove('hidden');
+        SFX.pause(); // Duraklatma sesi (farklı)
+    } else if (gameState === 'PAUSED') {
+        gameState = 'PLAYING'; 
+        playMusic(); 
+        document.getElementById('pause-overlay').classList.add('hidden');
+        SFX.select(); // Devam etme sesi
+    }
+}
+
+function gameOver() {
+    gameState = 'GAMEOVER'; 
+    SFX.hit(); // Çarpışma sesi (farklı)
+    stopMusic(); 
+    shakeIntensity = 25; 
+    createParticles(bird.x+bird.w/2, bird.y+bird.h/2, 50, bird.color, 8, 2, 60); 
+    createParticles(bird.x+bird.w/2, bird.y+bird.h/2, 30, "#fff", 5, 2, 40);
+    if (score > highScore) { 
+        highScore = score; 
+        localStorage.setItem('flappy_highscore_custom', highScore); 
+        SFX.powerup(); // Yeni rekor sesi
+    }
+    localStorage.setItem('flappy_money_custom', money);
+    document.getElementById('final-score').innerText = score; 
+    document.getElementById('final-best').innerText = highScore; 
+    document.getElementById('earned-money').innerText = earnedMoneyThisRound;
+    updateCurrencyDisplays();
+    setTimeout(() => toggleMenus('game-over'), 1000); 
+}
+
+function toggleMenus(showId, hideOthers = true) {
+    const menus = ['main-menu', 'shop-menu', 'settings-menu', 'game-over', 'hud', 'pause-overlay', 'story-menu'];
+    if(hideOthers) {
+        menus.forEach(id => {
+            const el = document.getElementById(id);
+            if(el) { 
+                if(id === showId) {
+                    el.classList.remove('hidden');
+                    if(id !== 'hud') SFX.menuOpen(); // Menü açılma sesi
+                } else { 
+                    el.classList.add('hidden');
+                    if(id !== 'hud' && !el.classList.contains('hidden')) SFX.menuClose(); // Menü kapanma sesi
+                }
+            }
+        });
+    } else {
+        const el = document.getElementById(showId);
+        if(el.classList.contains('hidden')) {
+            el.classList.remove('hidden');
+            SFX.menuOpen();
+        } else {
+            el.classList.add('hidden');
+            SFX.menuClose();
+        }
+    }
+}
+
+// KUŞ DETAY FONKSİYONLARI
+function showBirdDetails(birdId) {
+    const bird = ALL_BIRDS.find(b => b.id === birdId);
+    if (!bird) return;
+    
+    currentDetailBirdId = birdId;
+    const txt = LANG[currentLang];
+    const modal = document.getElementById('bird-details-modal');
+    const isOwned = playerInventory.includes(birdId);
+    const isSelected = currentBirdId === birdId;
+    
+    // Kuş adı ve türü
+    document.getElementById('detail-name').innerText = bird.name;
+    document.getElementById('detail-type').innerText = bird.type === 'standard' ? 'STANDART KUŞ' : 'ÖZEL KUŞ';
+    
+    // Fiyat
+    document.getElementById('detail-price').innerHTML = `<span style="color:#f1c40f">${bird.cost}</span> ${getCurrencySymbol()}`;
+    
+    // Kuş hikayesi
+    document.getElementById('bird-story-text').innerHTML = `<strong>📖 HİKAYE:</strong><br>${txt.stories[bird.id]}`;
+    
+    // İstatistikler
+    document.getElementById('stat-size').innerText = bird.size + 'x';
+    document.getElementById('size-bar').style.width = (bird.size * 50) + '%';
+    
+    // Kuşa özel istatistikler
+    let gravity = 0.15;
+    let jump = 4.5;
+    let moneyMult = 1;
+    let damageChance = 100;
+    
+    switch(bird.ability) {
+        case 'floaty': gravity = 0.10; jump = 3.8; break;
+        case 'heavy': gravity = 0.25; jump = 6.0; break;
+        case 'tiny': gravity = 0.12; jump = 4.3; break;
+        case 'rich': gravity = 0.15; jump = 4.5; moneyMult = 2; break;
+        case 'ghost': gravity = 0.14; jump = 4.4; damageChance = 50; break;
+        case 'ice': gravity = 0.13; jump = 4.1; break;
+        case 'fire': gravity = 0.18; jump = 5.5; break;
+        case 'earth': gravity = 0.20; jump = 5.2; break;
+        case 'speedy': gravity = 0.16; jump = 5.7; break;
+        case 'feather': gravity = 0.08; jump = 3.5; break;
+        case 'lucky': gravity = 0.15; jump = 4.5; moneyMult = 1.5; break;
+        case 'rainbow': gravity = 0.14; jump = 4.0; break;
+    }
+    
+    document.getElementById('stat-gravity').innerText = gravity.toFixed(2);
+    document.getElementById('gravity-bar').style.width = (100 - (gravity / 0.3 * 100)) + '%';
+    
+    document.getElementById('stat-jump').innerText = jump.toFixed(1);
+    document.getElementById('jump-bar').style.width = (jump / 5.5 * 100) + '%';
+    
+    document.getElementById('stat-money').innerText = moneyMult + 'x';
+    document.getElementById('stat-damage').innerText = damageChance + '%';
+    
+    // Yetenek açıklamaları
+    document.getElementById('detail-ability').innerText = txt.abilities[bird.id];
+    document.getElementById('detail-ability-desc').innerText = txt.abilityDetails[bird.id];
+    
+    // Yetenek istatistikleri
+    let abilityStats = '';
+    if (bird.type === 'special') {
+        let duration = 0;
+        let cooldown = 0;
+        
+        switch(bird.ability) {
+            case 'magnet': duration = 300; cooldown = 900; break;
+            case 'baby': duration = 300; cooldown = 600; break;
+            case 'shield': duration = 300; cooldown = 1200; break;
+            case 'bat': duration = 240; cooldown = 600; break;
+            case 'kill': duration = 180; cooldown = 600; break;
+            case 'clock': duration = 300; cooldown = 900; break;
+            case 'ninja': duration = 300; cooldown = 900; break;
+            case 'robot': duration = 240; cooldown = 600; break;
+            case 'wizard': duration = 300; cooldown = 900; break;
+            case 'photon': duration = 150; cooldown = 750; break;
+            case 'dragon': duration = 180; cooldown = 900; break;
+            case 'swarm': duration = 240; cooldown = 1200; break;
+            case 'shaman': duration = 300; cooldown = 900; break;
+        }
+        
+        abilityStats = `⏱️ Yetenek Süresi: ${duration} frame (${(duration/60).toFixed(1)} sn)<br>`;
+        abilityStats += `🔄 Bekleme Süresi: ${cooldown} frame (${(cooldown/60).toFixed(1)} sn)<br>`;
+        abilityStats += `⚡ Aktifleştirme: Ekrana dokun veya E tuşuna bas`;
+    } else {
+        abilityStats = '✅ Bu kuşun özel yeteneği yoktur.';
+    }
+    document.getElementById('ability-stats').innerHTML = abilityStats;
+    
+    // Butonları ayarla
+    const selectBtn = document.getElementById('btn-detail-select');
+    const buyBtn = document.getElementById('btn-detail-buy');
+    
+    if (isSelected) {
+        selectBtn.innerText = txt.selected;
+        selectBtn.style.background = '#2ecc71';
+        selectBtn.disabled = true;
+    } else if (isOwned) {
+        selectBtn.innerText = txt.select;
+        selectBtn.style.background = '#3498db';
+        selectBtn.disabled = false;
+    } else {
+        selectBtn.innerText = txt.select;
+        selectBtn.style.background = '#95a5a6';
+        selectBtn.disabled = true;
+    }
+    
+    if (isOwned) {
+        buyBtn.innerText = 'SATIN ALINDI';
+        buyBtn.style.background = '#7f8c8d';
+        buyBtn.disabled = true;
+    } else {
+        buyBtn.innerText = `${txt.buy} (${bird.cost})`;
+        buyBtn.style.background = money >= bird.cost ? '#f1c40f' : '#e74c3c';
+        buyBtn.disabled = money < bird.cost;
+    }
+    
+    // Kuş önizlemesini çiz
+    const previewCanvas = document.getElementById('detail-preview');
+    const previewCtx = previewCanvas.getContext('2d');
+    previewCtx.clearRect(0, 0, 80, 80);
+    
+    // Geçici kuş nesnesi oluştur ve çiz
+    const tempBird = new Bird();
+    tempBird.stats = bird;
+    tempBird.color = bird.color;
+    tempBird.x = 10;
+    tempBird.y = 15;
+    tempBird.w = 36;
+    tempBird.h = 26;
+    tempBird.velocity = 0;
+    tempBird.draw(previewCtx);
+    
+    // Modalı göster
+    modal.classList.remove('hidden');
+    SFX.menuOpen(); // Detay modal açılma sesi
+}
+
+function closeBirdDetails() {
+    document.getElementById('bird-details-modal').classList.add('hidden');
+    SFX.menuClose(); // Detay modal kapanma sesi
+}
+
+// UI HANDLERS
+document.getElementById('btn-ability').onclick = () => { 
+    if(gameState === 'PLAYING') {
+        bird.activateAbility();
+        SFX.ability(); // Yetenek butonuna basma sesi (farklı)
+    }
+};
+
+document.getElementById('tab-standard').onclick = () => { 
+    currentShopTab = 'STANDARD'; 
+    updateShopTabs(); 
+    populateShop();
+    SFX.button(); // Tab değiştirme sesi
+};
+document.getElementById('tab-special').onclick = () => { 
+    currentShopTab = 'SPECIAL'; 
+    updateShopTabs(); 
+    populateShop();
+    SFX.button(); // Tab değiştirme sesi
+};
+
+function updateShopTabs() {
+    document.getElementById('tab-standard').classList.toggle('tab-active', currentShopTab === 'STANDARD');
+    document.getElementById('tab-special').classList.toggle('tab-active', currentShopTab === 'SPECIAL');
+}
+
+document.getElementById('btn-weather-toggle').onclick = () => {
+    const weathers = ['CLEAR', 'RAIN', 'STORM', 'SNOW', 'FOG'];
+    let idx = weathers.indexOf(CUSTOM_SETTINGS.weather); 
+    CUSTOM_SETTINGS.weather = weathers[(idx + 1) % weathers.length];
+    initAtmosphere(); 
+    updateTexts();
+    SFX.select(); // Hava değiştirme sesi
+};
+document.getElementById('time-slider').oninput = (e) => {
+    CUSTOM_SETTINGS.hour = parseInt(e.target.value); 
+    document.getElementById('time-val').innerText = (CUSTOM_SETTINGS.hour < 10 ? "0" : "") + CUSTOM_SETTINGS.hour + ":00"; 
+    initAtmosphere();
+    SFX.button(); // Saat kaydırıcı sesi
+};
+document.getElementById('btn-theme-toggle').onclick = () => {
+    let idx = THEMES.indexOf(currentTheme);
+    currentTheme = THEMES[(idx + 1) % THEMES.length];
+    
+    if(currentTheme === 'CHRISTMAS') CUSTOM_SETTINGS.weather = 'SNOW';
+    else if(currentTheme === 'HALLOWEEN') CUSTOM_SETTINGS.weather = 'FOG';
+    else if(currentTheme === 'CYBERPUNK' || currentTheme === 'UNDERWATER' || currentTheme === 'SPACE') CUSTOM_SETTINGS.weather = 'CLEAR';
+    else CUSTOM_SETTINGS.weather = 'CLEAR';
+    
+    populateShop();
+    initAtmosphere(); 
+    updateTexts();
+    updateCurrencyDisplays();
+    updateButtonIcons();
+    SFX.themeChange(); // Tema değiştirme sesi (özel)
+};
+
+window.addEventListener('keydown', (e) => { 
+    if (e.code === 'Space' && gameState === 'PLAYING') bird.flap(); 
+    if (e.code === 'KeyE' && gameState === 'PLAYING') bird.activateAbility(); 
+});
+canvas.addEventListener('pointerdown', (e) => { 
+    if(e.target.id !== 'btn-pause' && e.target.id !== 'btn-ability' && gameState === 'PLAYING') bird.flap(); 
+});
+
+// YENİ HİKAYE BUTONU
+document.getElementById('btn-story').onclick = () => { toggleMenus('story-menu'); };
+document.getElementById('btn-story-back').onclick = () => { toggleMenus('main-menu'); };
+
+document.getElementById('btn-play').onclick = startSequence;
+document.getElementById('btn-restart').onclick = startSequence;
+document.getElementById('btn-home').onclick = () => { 
+    gameState = 'MENU'; 
+    document.getElementById('bird-count-display').classList.add('hidden');
+    toggleMenus('main-menu'); 
+};
+document.getElementById('btn-settings').onclick = () => { 
+    previousState = 'MENU'; 
+    toggleMenus('settings-menu'); 
+};
+document.getElementById('btn-pause-settings').onclick = () => { 
+    previousState = 'PAUSED'; 
+    toggleMenus('pause-overlay', false); 
+    toggleMenus('settings-menu', false); 
+};
+document.getElementById('btn-settings-back').onclick = () => { 
+    toggleMenus('settings-menu', false); 
+    if(previousState === 'PAUSED') toggleMenus('pause-overlay', false); 
+    else toggleMenus('main-menu'); 
+};
+document.getElementById('btn-shop').onclick = () => { 
+    populateShop(); 
+    toggleMenus('shop-menu'); 
+};
+document.getElementById('btn-shop-back').onclick = () => toggleMenus('main-menu');
+document.getElementById('btn-pause').onclick = togglePause;
+document.getElementById('btn-resume').onclick = togglePause;
+document.getElementById('btn-quit').onclick = () => { 
+    gameState = 'MENU'; 
+    document.getElementById('bird-count-display').classList.add('hidden');
+    toggleMenus('main-menu'); 
+};
+
+// DETAY MODAL HANDLERS
+document.querySelector('.close-details').onclick = closeBirdDetails;
+document.getElementById('btn-detail-select').onclick = function() {
+    if (currentDetailBirdId !== null && playerInventory.includes(currentDetailBirdId)) {
+        selectBird(currentDetailBirdId);
+        closeBirdDetails();
+    }
+};
+document.getElementById('btn-detail-buy').onclick = function() {
+    if (currentDetailBirdId !== null) {
+        buyBird(currentDetailBirdId);
+        closeBirdDetails();
+    }
+};
+
+// Modal dışına tıklayınca kapat
+document.getElementById('bird-details-modal').onclick = function(e) {
+    if (e.target === this) closeBirdDetails();
+};
+
+function populateShop() {
+    const list = document.getElementById('shop-list'); list.innerHTML = "";
+    document.getElementById('shop-money').innerText = money;
+    const txt = LANG[currentLang];
+    
+    // Kuş sayısını güncelle
+    updateBirdCount();
+    
+    let birdsToShow = ALL_BIRDS.filter(b => {
+        if(currentShopTab === 'STANDARD') return b.type === 'standard';
+        if(currentShopTab === 'SPECIAL') return b.type === 'special';
+        return false;
+    });
+
+    birdsToShow.forEach(b => {
+        const item = document.createElement('div'); item.className = "bird-card";
+        const isOwned = playerInventory.includes(b.id); const isSelected = currentBirdId === b.id;
+        
+        let btnHtml = '';
+        btnHtml += `<button onclick="showBirdDetails(${b.id})" class="sfx-btn" style="background:#3498db; color:#fff; font-size:10px; padding:8px 10px;">${txt.details} <span class="theme-icon">🔍</span></button>`;
+        
+        if(isSelected) {
+            btnHtml += `<button disabled class="sfx-btn" style="background:#2ecc71; box-shadow:none; transform:scale(0.95); opacity:0.8; font-size:10px; padding:8px 10px;">${txt.selected} <span class="theme-icon">✓</span></button>`;
+        } else if (isOwned) {
+            btnHtml += `<button onclick="selectBird(${b.id})" class="sfx-btn" style="font-size:10px; padding:8px 10px;">${txt.select} <span class="theme-icon">👉</span></button>`;
+        } else {
+            btnHtml += `<button onclick="buyBird(${b.id})" class="sfx-btn" style="background:${money >= b.cost ? '#f1c40f' : '#7f8c8d'}; color:${money >= b.cost ? '#000' : '#ccc'}; font-size:10px; padding:8px 10px;">${txt.buy} (${b.cost}) <span class="theme-icon">💰</span></button>`;
+        }
+        
+        // Canvas Preview Generation for Shop
+        let canvasHtml = `<canvas id="bird-cvs-${b.id}" width="40" height="40" class="bird-preview"></canvas>`;
+        
+        item.innerHTML = `<div style="display:flex; align-items:center; gap:15px; flex:1;">${canvasHtml}<div style="text-align:left; flex:1;"><div style="font-weight:bold; color:#000; font-size:12px;">${b.name}</div><div style="font-size:9px; margin-top:5px; color:#555;">${txt.abilities[b.id]}</div></div></div><div style="display:flex; gap:5px;">${btnHtml}</div>`;
+        list.appendChild(item);
+
+        // Draw the preview based on current theme
+        setTimeout(() => {
+            let cvs = document.getElementById(`bird-cvs-${b.id}`);
+            if(cvs) {
+                let ctxP = cvs.getContext('2d');
+                let tempBird = new Bird();
+                tempBird.stats = b; tempBird.color = b.color; tempBird.x = 2; tempBird.y = 7; tempBird.w = 36; tempBird.h = 26; tempBird.velocity = 0;
+                tempBird.draw(ctxP);
+            }
+        }, 10);
+    });
+}
+
+window.buyBird = function(id) {
+    const b = ALL_BIRDS.find(bird => bird.id === id);
+    if (money >= b.cost && !playerInventory.includes(id)) {
+        money -= b.cost; 
+        playerInventory.push(id); 
+        SFX.buy(); // Satın alma sesi (farklı)
+        localStorage.setItem('flappy_money_custom', money); 
+        localStorage.setItem('flappy_inventory_custom', JSON.stringify(playerInventory));
+        populateShop(); 
+        updateMoneyDisplay(); 
+        updateBirdCount();
+        SFX.birdCollect(); // Kuş toplama sesi (farklı)
+    } else if (money < b.cost) {
+        SFX.error(); // Para yetersiz sesi (farklı)
+    }
+};
+window.selectBird = function(id) {
+    currentBirdId = id; 
+    localStorage.setItem('flappy_current_bird_custom', currentBirdId); 
+    SFX.select(); // Kuş seçme sesi (farklı)
+    populateShop();
+};
+function updateMoneyDisplay() { 
+    document.getElementById('moneyHud').innerText = money; 
+    document.getElementById('shop-money').innerText = money; 
+    updateCurrencyDisplays();
+}
+document.getElementById('vol-music').oninput = (e) => { 
+    SETTINGS.musicVol = e.target.value / 100; 
+    SFX.button(); // Ses ayarı değiştirme sesi
+};
+document.getElementById('vol-sfx').oninput = (e) => { 
+    SETTINGS.sfxVol = e.target.value / 100; 
+    SFX.button(); // Ses ayarı değiştirme sesi
+};
+document.getElementById('btn-lang-toggle').onclick = () => { 
+    currentLang = currentLang === 'TR' ? 'EN' : 'TR'; 
+    updateTexts(); 
+    SFX.select(); // Dil değiştirme sesi
+};
+
+function updateTexts() {
+    const t = LANG[currentLang];
+    document.getElementById('btn-play').innerHTML = `${t.play} <span class="theme-icon">${THEME_BUTTON_ICONS[currentTheme].play}</span>`; 
+    document.getElementById('btn-shop').innerHTML = `${t.shop} <span class="theme-icon">${THEME_BUTTON_ICONS[currentTheme].shop}</span>`; 
+    document.getElementById('btn-story').innerHTML = `${t.story} <span class="theme-icon">${THEME_BUTTON_ICONS[currentTheme].story}</span>`;
+    document.getElementById('btn-settings').innerHTML = `${t.settings} <span class="theme-icon">${THEME_BUTTON_ICONS[currentTheme].settings}</span>`;
+    document.getElementById('txt-shop-title').innerText = t.shop; 
+    document.getElementById('btn-shop-back').innerHTML = `${t.back} <span class="theme-icon">${THEME_BUTTON_ICONS[currentTheme].back}</span>`;
+    document.getElementById('txt-settings-title').innerText = t.settings; 
+    document.getElementById('lbl-music').innerText = t.music; 
+    document.getElementById('lbl-sfx').innerText = t.sfx;
+    document.getElementById('btn-lang-toggle').innerText = currentLang === 'TR' ? "TÜRKÇE" : "ENGLISH";
+    document.getElementById('btn-settings-back').innerHTML = `${t.back} <span class="theme-icon">${THEME_BUTTON_ICONS[currentTheme].back}</span>`; 
+    document.getElementById('txt-gameover').innerText = t.gameover;
+    document.getElementById('btn-restart').innerHTML = `${t.play} <span class="theme-icon">${THEME_BUTTON_ICONS[currentTheme].retry}</span>`; 
+    document.getElementById('btn-home').innerHTML = `${t.back} <span class="theme-icon">${THEME_BUTTON_ICONS[currentTheme].home}</span>`;
+    document.getElementById('lbl-lang').innerText = currentLang === 'TR' ? "🌐 Dil / Language" : "🌐 Language";
+    document.getElementById('lbl-time').childNodes[0].nodeValue = t.timeLbl + ": ";
+    
+    let wText = t.weatherClear;
+    if(CUSTOM_SETTINGS.weather === 'RAIN') wText = t.weatherRain; 
+    if(CUSTOM_SETTINGS.weather === 'SNOW') wText = t.weatherSnow; 
+    if(CUSTOM_SETTINGS.weather === 'FOG') wText = t.weatherFog; 
+    if(CUSTOM_SETTINGS.weather === 'STORM') wText = t.weatherStorm;
+    document.getElementById('btn-weather-toggle').innerText = wText;
+    
+    const btnTheme = document.getElementById('btn-theme-toggle'); 
+    btnTheme.className = 'sfx-btn';
+    
+    // Tema butonu stil ve metin ayarları
+    let themeText = '';
+    let themeClass = '';
+    switch(currentTheme) {
+        case 'NORMAL': themeText = t.themeNormal; themeClass = 'theme-btn-normal'; break;
+        case 'CHRISTMAS': themeText = t.themeChristmas; themeClass = 'theme-btn-christmas'; break;
+        case 'HALLOWEEN': themeText = t.themeHalloween; themeClass = 'theme-btn-halloween'; break;
+        case 'CYBERPUNK': themeText = t.themeCyber; themeClass = 'theme-btn-cyber'; break;
+        case 'UNDERWATER': themeText = t.themeWater; themeClass = 'theme-btn-water'; break;
+        case 'RETRO': themeText = t.themeRetro; themeClass = 'theme-btn-retro'; break;
+        case 'SUNSET': themeText = t.themeSunset; themeClass = 'theme-btn-sunset'; break;
+        case 'DESERT': themeText = t.themeDesert; themeClass = 'theme-btn-desert'; break;
+        case 'SPACE': themeText = t.themeSpace; themeClass = 'theme-btn-space'; break;
+        case 'FOREST': themeText = t.themeForest; themeClass = 'theme-btn-forest'; break;
+    }
+    
+    btnTheme.innerHTML = `${themeText} <span class="theme-icon">${getCurrencySymbol()}</span>`;
+    btnTheme.classList.add(themeClass);
+
+    if (!document.getElementById('shop-menu').classList.contains('hidden')) populateShop();
+}
+
+// İlk yükleme
+document.getElementById('high-score').innerText = highScore;
+document.getElementById('moneyHud').innerText = money;
+initAtmosphere();
+updateTexts();
+updateCurrencyDisplays();
+updateBirdCount();
+updateButtonIcons();
+loop();
+</script>
+</body>
+</html>
